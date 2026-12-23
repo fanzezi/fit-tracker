@@ -127,6 +127,8 @@ and an ordered list of exercises. What an exercise's *target* holds depends on t
   `frontend/src/app/routines/routine.models.ts`. Change both together.
 - **Backend tests** use a separate `fittrack_test` database in the same Docker container,
   so Docker must be running for `dotnet test`.
+- **On GitHub**, `.github/workflows/tests.yml` runs the backend tests, the frontend tests and the
+  frontend build on every pull request, and on `main` after a merge.
 
 ## Mood tracker
 
