@@ -20,17 +20,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
-      # Same image, port and local-only password as docker-compose.yml; the tests create fittrack_test themselves.
+      # A throwaway, empty database on the GitHub machine, deleted after the run. Never a real one.
       db:
         image: postgres:16
         env:
-          POSTGRES_DB: fittrack
-          POSTGRES_USER: fittrack
-          POSTGRES_PASSWORD: fittrack_dev
+          POSTGRES_DB: fittrack_test
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: password
         ports:
-          - 5433:5432
+          - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U fittrack -d fittrack"
+          --health-cmd "pg_isready -U test -d fittrack_test"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
@@ -45,6 +45,8 @@ jobs:
         with:
           global-json-file: backend/global.json
       - run: dotnet test
+        env:
+          FITTRACK_TEST_DB: Host=localhost;Port=5432;Database=fittrack_test;Username=test;Password=password
 
   frontend:
     name: Frontend

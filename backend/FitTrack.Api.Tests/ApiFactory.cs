@@ -16,8 +16,10 @@ namespace FitTrack.Api.Tests;
 /// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    public const string TestConnectionString =
-        "Host=localhost;Port=5433;Database=fittrack_test;Username=fittrack;Password=fittrack_dev";
+    /// <summary>The local Docker database (its password comes from .env), unless FITTRACK_TEST_DB is set (GitHub does, see .github/workflows/tests.yml).</summary>
+    public static readonly string TestConnectionString =
+        Environment.GetEnvironmentVariable("FITTRACK_TEST_DB")
+        ?? "Host=localhost;Port=5433;Database=fittrack_test;Username=fittrack";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

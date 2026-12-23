@@ -17,7 +17,10 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+{
+    var connectionString = builder.Configuration.GetConnectionString("Default");
+    options.UseNpgsql(builder.Environment.IsDevelopment() ? LocalDatabase.WithPassword(connectionString) : connectionString);
+});
 
 builder.Services.AddAppAuth(builder.Configuration);
 builder.Services.AddProblemDetails();
