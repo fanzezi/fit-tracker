@@ -159,7 +159,9 @@ h2 {
   }
 }
 
+// The text inside is sized in cqi (1% of the ring's width), so it shrinks with the ring and stays within it.
 .ring {
+  container-type: inline-size;
   position: relative;
   justify-self: center;
   width: min(15rem, 100%);
@@ -168,10 +170,6 @@ h2 {
   // Phones: a smaller ring, so the week doesn't take the whole screen.
   @media (max-width: 40rem) {
     width: min(11rem, 100%);
-
-    .ring-number {
-      font-size: 2.5rem;
-    }
   }
 
   svg {
@@ -207,31 +205,34 @@ h2 {
 }
 
 .ring-label {
-  font-size: 0.85rem;
+  font-size: max(0.7rem, 5.6cqi);
+  line-height: 1.3;
   color: var(--muted);
 }
 
 .ring-number {
-  font-size: 3.25rem;
+  font-size: 20cqi;
   font-weight: 800;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
 
 .ring-of {
-  font-size: 0.9rem;
+  font-size: max(0.7rem, 5.6cqi);
+  line-height: 1.3;
   color: var(--muted);
 }
 
 .ring-pill {
-  margin-top: 0.5rem;
-  padding: 0.2rem 0.75rem;
+  margin-top: 2.5cqi;
+  padding: 1cqi 4cqi;
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   background: var(--surface-2);
   color: var(--primary);
-  font-size: 0.8rem;
+  font-size: max(0.7rem, 5.2cqi);
   font-weight: 600;
+  line-height: 1.4;
 }
 
 
