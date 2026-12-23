@@ -1,0 +1,62 @@
+<div class="page-header">
+  <div>
+    <h1>Personal records</h1>
+    <p class="intro">Your best for each exercise, from every workout you've logged. Pick one for its history.</p>
+  </div>
+</div>
+
+@if (records.error()) {
+  <p class="alert" role="alert">Couldn't load your records. Try reloading the page.</p>
+} @else if (records.hasValue()) {
+  @if (records.value().length === 0) {
+    <section class="card empty">
+      <span class="empty-icon" aria-hidden="true"><app-icon name="trophy" /></span>
+      <h2>No records yet</h2>
+      <p>Log a workout, then beat it next time. Every new best shows up here.</p>
+    </section>
+  } @else {
+    <div class="toolbar">
+      @if (newCount() > 0) {
+        <p class="new-count"><app-icon name="flame" /> {{ newCount() }} new {{ newCount() === 1 ? 'record' : 'records' }} this week</p>
+      }
+      <div class="field search">
+        <label class="visually-hidden" for="record-search">Find an exercise</label>
+        <input id="record-search" type="search" placeholder="Find an exercise" [value]="query()" (input)="query.set($any($event.target).value)" />
+      </div>
+    </div>
+
+    <ul class="grid">
+      @for (exercise of shown(); track exercise.exercise) {
+        <li class="card">
+          <h2><a [routerLink]="link(exercise.exercise)">{{ exercise.exercise }} <span aria-hidden="true">›</span></a></h2>
+          <dl>
+            @for (r of exercise.records; track r.kind) {
+              <div class="row">
+                <dt>
+                  {{ labels[r.kind] }}
+                  @if (r.kind === 'OneRepMax') {
+                    <span class="hint" [title]="oneRepMaxHint" aria-hidden="true">?</span>
+                    <span class="visually-hidden">: {{ oneRepMaxHint }}</span>
+                  }
+                </dt>
+                <dd>
+                  <strong>{{ format(r.kind, r.value) }}</strong>
+                  <span class="when" [title]="r.workoutName">
+                    @if (isNew(r.date) && r.previous !== null) {
+                      <span class="new">New</span>
+                    }
+                    {{ date(r.date) }}
+                  </span>
+                </dd>
+              </div>
+            }
+          </dl>
+        </li>
+      } @empty {
+        <li class="none">No exercise matches “{{ query() }}”.</li>
+      }
+    </ul>
+  }
+} @else {
+  <p class="intro">Loading…</p>
+}

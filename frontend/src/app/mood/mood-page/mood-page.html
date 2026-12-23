@@ -1,0 +1,107 @@
+<div class="page-header">
+  <h1>Mood</h1>
+</div>
+
+<!-- Log / edit one day -->
+<section class="card editor">
+  <div class="editor-head">
+    <h2>{{ relativeDay(date()) ?? (date() | date: 'EEEE, MMM d') }}</h2>
+    <label class="date-field">
+      <span class="visually-hidden">Day</span>
+      <input type="date" [max]="today" [ngModel]="date()" (ngModelChange)="selectDate($event)" />
+    </label>
+  </div>
+
+  <app-mood-picker [(score)]="score" [disabled]="loadingDay() || saving()" />
+
+  <div class="field note">
+    <label for="mood-note">Note <span class="optional">(optional)</span></label>
+    <textarea
+      id="mood-note"
+      rows="2"
+      [maxlength]="noteMax"
+      placeholder="What made the day feel this way?"
+      [ngModel]="note()"
+      (ngModelChange)="note.set($event)"
+    ></textarea>
+    <span class="counter">{{ note().length }}/{{ noteMax }}</span>
+  </div>
+
+  @if (error(); as e) {
+    <p class="alert" role="alert">{{ e }}</p>
+  }
+
+  <div class="editor-actions">
+    @if (justSaved() && !dirty()) {
+      <span class="saved" role="status">✓ Saved</span>
+    }
+    <button
+      type="button"
+      class="btn primary"
+      (click)="save()"
+      [disabled]="score() == null || !dirty() || saving() || loadingDay()"
+    >
+      {{ saving() ? 'Saving…' : existing() ? 'Update' : 'Save' }}
+    </button>
+  </div>
+</section>
+
+<!-- Last 30 days -->
+<section class="card overview">
+  <div class="overview-head">
+    <h2>Last 30 days</h2>
+    @if (weekAverage(); as avg) {
+      <span class="average">7-day average @if (weekAverageMood(); as wm) {<app-mood-face [score]="wm.score" />} {{ avg.toFixed(1) }}</span>
+    }
+  </div>
+
+  <div class="strip" role="group" aria-label="Mood per day, oldest first. Choose a day to edit it.">
+    @for (day of strip(); track day.date) {
+      <button
+        type="button"
+        class="cell"
+        [class.empty]="!day.entry"
+        [class.current]="day.date === date()"
+        [style.background]="day.entry ? moodFor(day.entry.score).color : null"
+        [title]="(day.date | date: 'MMM d') + ': ' + (day.entry ? moodFor(day.entry.score).label : 'not logged')"
+        [attr.aria-label]="(day.date | date: 'MMM d') + ': ' + (day.entry ? moodFor(day.entry.score).label : 'not logged')"
+        (click)="selectDate(day.date)"
+      ></button>
+    }
+  </div>
+</section>
+
+<!-- History -->
+<section class="history">
+  @if (history.isLoading() && !history.hasValue()) {
+    <p class="muted">Loading…</p>
+  } @else if (history.error()) {
+    <div class="alert">
+      Couldn't load your history.
+      <button type="button" class="btn" (click)="history.reload()">Try again</button>
+    </div>
+  } @else if (entries().length === 0) {
+    <p class="muted empty">No moods logged in the last 30 days. Start with today above.</p>
+  } @else {
+    <ul class="entries">
+      @for (entry of entries(); track entry.date) {
+        @let m = moodFor(entry.score);
+        <li class="card entry">
+          <app-mood-face class="entry-emoji" [score]="m.score" [title]="m.label" />
+          <div class="entry-body">
+            <span class="entry-date">
+              {{ relativeDay(entry.date) ?? (entry.date | date: 'EEE, MMM d') }} · {{ m.label }}
+            </span>
+            @if (entry.note) {
+              <p class="entry-note">{{ entry.note }}</p>
+            }
+          </div>
+          <div class="entry-actions">
+            <button type="button" class="btn icon" (click)="edit(entry)" [attr.aria-label]="'Edit ' + entry.date">✎</button>
+            <button type="button" class="btn icon danger" (click)="remove(entry)" [attr.aria-label]="'Delete ' + entry.date">✕</button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

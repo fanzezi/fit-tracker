@@ -1,0 +1,230 @@
+:host {
+  display: grid;
+  // minmax(0, …) lets the chart shrink to the screen instead of widening the page.
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  max-width: 56rem;
+  margin: 0 auto;
+}
+
+h1 {
+  margin: 0;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.back {
+  justify-self: start;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.type-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 1.6rem;
+}
+
+.sub,
+.unit {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+}
+
+.unit {
+  font-size: 0.8rem;
+}
+
+.records {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.85rem 1rem;
+  }
+
+  .label,
+  .when {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  strong {
+    font-size: 1.3rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.hint {
+  display: inline-grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-size: 0.65rem;
+  cursor: help;
+}
+
+.chart-card,
+.sessions {
+  padding: 1.25rem;
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.btn.small {
+  padding: 0.35rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+
+  button {
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    &[aria-pressed='true'] {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+  }
+}
+
+.chart-card .unit {
+  margin-bottom: 0.75rem;
+}
+
+app-progress-chart {
+  margin-top: 1.25rem;
+}
+
+.table-scroll {
+  max-height: 22rem;
+  overflow: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 0.5rem 0.6rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+
+  thead th {
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+.sessions ol {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+}
+
+.day {
+  display: grid;
+  flex: none;
+  width: 5.5rem;
+  color: var(--text);
+  text-decoration: none;
+
+  span {
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+
+  &:hover strong {
+    color: var(--primary);
+  }
+}
+
+.what {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 0.1rem;
+
+  .workout {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .values {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}

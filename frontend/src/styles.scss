@@ -1,0 +1,887 @@
+// Themes. Colours live here as CSS variables; components use the variables, never raw colours.
+// <html data-theme="light|dark"> picks the theme: set before first paint by the script in
+// index.html, then by ThemeService. Dark is the fallback.
+// The "-rgb" variables hold bare channels for see-through tints: rgb(var(--primary-rgb) / 0.4).
+:root {
+  // Built from each theme's own colours below.
+  --accent-gradient: linear-gradient(135deg, var(--accent-from), var(--accent-to));
+  --on-accent: #fff;
+
+  --primary-soft: rgb(var(--primary-rgb) / 0.14);
+  --danger-soft: rgb(var(--danger-rgb) / 0.12);
+
+  --radius: 1.25rem;
+  --radius-sm: 0.75rem;
+  --radius-pill: 999px; // buttons, chips, segments
+}
+
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark; // native date pickers, selects and scrollbars follow
+
+  --background: #0c0c10;
+  --surface: #17171c; // cards
+  --surface-2: #212128; // inputs, chips, hover
+  --surface-3: #2b2b33;
+  --border: #2a2a32;
+  --text: #f4f4f6;
+  --muted: #9d9da8; // 6.9:1 on --surface
+  --placeholder: #6f6f7a;
+  --faint: #5f5f6a; // days outside the month
+
+  // Brand accent: rose to burnt orange. White text stays above 4.5:1 across the gradient.
+  --accent-from: #e11d48;
+  --accent-to: #c93d0a;
+  --accent-rgb: 225 29 72;
+  --accent-2-rgb: 201 61 10;
+  --primary: #ff5a76; // accent text and icons (5.7:1 on --surface)
+  --primary-rgb: 255 90 118;
+  --bright-from: #ff5a76; // logo text, progress ring and bar
+  --bright-to: #ff8a3d;
+  --ring-track: var(--surface-2);
+  --mark-edge: transparent; // outline for pale mood colours, only needed on white
+  --mood-edge: 100%;
+  --accent-glow: 0 8px 24px rgb(var(--accent-rgb) / 0.35);
+
+  --good: #3ccf5a;
+  --good-rgb: 60 207 90;
+  --danger: #ff6b6b;
+  --danger-rgb: 255 107 107;
+  --warn: #f2b53a;
+  --warn-rgb: 210 142 5;
+
+  --bar: rgb(12 12 16 / 0.7); // blurred top bar
+  --tab-bar: rgb(23 23 28 / 0.85);
+  --hover-rgb: 255 255 255;
+  --backdrop: rgb(0 0 0 / 0.6);
+  --shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  --shadow-small: 0 6px 18px rgb(0 0 0 / 0.5);
+  --shadow-float: 0 10px 30px rgb(0 0 0 / 0.5);
+  --shadow-dialog: 0 20px 60px rgb(0 0 0 / 0.6);
+
+  // Charts: categorical slots 1-4, dark steps.
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-grid: rgb(255 255 255 / 0.07);
+  --chart-baseline: #4a4a54;
+  --chart-ink: #9c9c9c;
+}
+
+:root[data-theme='light'] {
+  // "Green, health and wellness": sage surfaces, deep-green banner, leaf artwork (public/theme).
+  color-scheme: light;
+
+  --background: #edf5ea;
+  --surface: #ffffff;
+  --surface-2: #eff6ec;
+  --surface-3: #dcead9;
+  --border: #d0e0ce;
+  --text: #12261a;
+  --muted: #4a6051;
+  --placeholder: #5c7263;
+  --faint: #7c9282;
+
+  // Brand accent: green to teal. White text stays above 4.5:1 across the gradient.
+  --accent-from: #15803d;
+  --accent-to: #0f766e;
+  --accent-rgb: 21 128 61;
+  --accent-2-rgb: 15 118 110;
+  --primary: #166534;
+  --primary-rgb: 22 101 52;
+  --bright-from: #15803d;
+  --bright-to: #0d9488;
+  --ring-track: #dcead9;
+  --mark-edge: rgb(0 0 0 / 0.22);
+  --mood-edge: 65%;
+  --accent-glow: 0 6px 18px rgb(var(--accent-rgb) / 0.22);
+
+  --good: #137333;
+  --good-rgb: 19 115 51;
+  --danger: #b91c1c;
+  --danger-rgb: 185 28 28;
+  --warn: #805300;
+  --warn-rgb: 210 142 5;
+
+  // Tinted in the theme's green; other accents swap these (see the generated block further down).
+  --bar-rgb: 248 252 246;
+  --backdrop-rgb: 16 40 26;
+  --shadow-rgb: 20 83 45;
+  --bar: rgb(var(--bar-rgb) / 0.82);
+  --tab-bar: rgb(255 255 255 / 0.9);
+  --hover-rgb: 0 0 0;
+  --backdrop: rgb(var(--backdrop-rgb) / 0.5);
+  --shadow: 0 8px 24px rgb(var(--shadow-rgb) / 0.09);
+  --shadow-small: 0 4px 14px rgb(var(--shadow-rgb) / 0.18);
+  --shadow-float: 0 8px 24px rgb(var(--shadow-rgb) / 0.2);
+  --shadow-dialog: 0 20px 60px rgb(var(--shadow-rgb) / 0.3);
+
+  // Artwork: the dashboard banner and the leaves behind the pages.
+  --hero-from: #14532d;
+  --hero-from-rgb: 20 83 45;
+  --hero-to: #2f8a52;
+  --hero-ink: #dcf1d9; // the smaller text on the banner
+  --hero-art: url('/theme/hero.svg');
+  --leaf-right: url('/theme/sprig.svg');
+  --leaf-left: url('/theme/sprig-left.svg');
+
+  // The same four hues, light steps.
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-grid: rgb(0 0 0 / 0.08);
+  --chart-baseline: #b4b4be;
+  --chart-ink: #666666;
+}
+
+// ---- Personal look (Profile → Appearance): set as data-* on <html> by ThemeService and index.html ----
+
+// Accent colours. "Default" sets nothing: the theme's own rose (dark) or green (light).
+// Checked: white text 4.5:1 or more across each gradient, accent text 4.5:1 or more on the cards.
+:root[data-theme='dark'][data-accent='rose'] {
+  --accent-from: #e11d48;
+  --accent-to: #c93d0a;
+  --accent-rgb: 225 29 72;
+  --accent-2-rgb: 201 61 10;
+  --primary: #ff5a76;
+  --primary-rgb: 255 90 118;
+  --bright-from: #ff5a76;
+  --bright-to: #ff8a3d;
+}
+
+:root[data-theme='light'][data-accent='rose'] {
+  --accent-from: #be123c;
+  --accent-to: #c2410c;
+  --accent-rgb: 190 18 60;
+  --accent-2-rgb: 194 65 12;
+  --primary: #be123c;
+  --primary-rgb: 190 18 60;
+  --bright-from: #be123c;
+  --bright-to: #ea580c;
+}
+
+:root[data-theme='dark'][data-accent='green'] {
+  --accent-from: #15803d;
+  --accent-to: #0f766e;
+  --accent-rgb: 21 128 61;
+  --accent-2-rgb: 15 118 110;
+  --primary: #4ade80;
+  --primary-rgb: 74 222 128;
+  --bright-from: #4ade80;
+  --bright-to: #2dd4bf;
+}
+
+:root[data-theme='light'][data-accent='green'] {
+  --accent-from: #15803d;
+  --accent-to: #0f766e;
+  --accent-rgb: 21 128 61;
+  --accent-2-rgb: 15 118 110;
+  --primary: #166534;
+  --primary-rgb: 22 101 52;
+  --bright-from: #15803d;
+  --bright-to: #0d9488;
+}
+
+:root[data-theme='dark'][data-accent='ocean'] {
+  --accent-from: #2563eb;
+  --accent-to: #0369a1;
+  --accent-rgb: 37 99 235;
+  --accent-2-rgb: 3 105 161;
+  --primary: #60a5fa;
+  --primary-rgb: 96 165 250;
+  --bright-from: #60a5fa;
+  --bright-to: #38bdf8;
+}
+
+:root[data-theme='light'][data-accent='ocean'] {
+  --accent-from: #1d4ed8;
+  --accent-to: #0369a1;
+  --accent-rgb: 29 78 216;
+  --accent-2-rgb: 3 105 161;
+  --primary: #1d4ed8;
+  --primary-rgb: 29 78 216;
+  --bright-from: #1d4ed8;
+  --bright-to: #0284c7;
+}
+
+:root[data-theme='dark'][data-accent='violet'] {
+  --accent-from: #7c3aed;
+  --accent-to: #a21caf;
+  --accent-rgb: 124 58 237;
+  --accent-2-rgb: 162 28 175;
+  --primary: #b197fc;
+  --primary-rgb: 177 151 252;
+  --bright-from: #a78bfa;
+  --bright-to: #e879f9;
+}
+
+:root[data-theme='light'][data-accent='violet'] {
+  --accent-from: #6d28d9;
+  --accent-to: #86198f;
+  --accent-rgb: 109 40 217;
+  --accent-2-rgb: 134 25 143;
+  --primary: #6d28d9;
+  --primary-rgb: 109 40 217;
+  --bright-from: #6d28d9;
+  --bright-to: #a21caf;
+}
+
+:root[data-theme='dark'][data-accent='sunset'] {
+  --accent-from: #c2410c;
+  --accent-to: #b45309;
+  --accent-rgb: 194 65 12;
+  --accent-2-rgb: 180 83 9;
+  --primary: #fb923c;
+  --primary-rgb: 251 146 60;
+  --bright-from: #fb923c;
+  --bright-to: #fbbf24;
+}
+
+:root[data-theme='light'][data-accent='sunset'] {
+  --accent-from: #c2410c;
+  --accent-to: #a16207;
+  --accent-rgb: 194 65 12;
+  --accent-2-rgb: 161 98 7;
+  --primary: #9a3412;
+  --primary-rgb: 154 52 18;
+  --bright-from: #c2410c;
+  --bright-to: #b45309;
+}
+
+:root[data-theme='dark'][data-accent='berry'] {
+  --accent-from: #be185d;
+  --accent-to: #9d174d;
+  --accent-rgb: 190 24 93;
+  --accent-2-rgb: 157 23 77;
+  --primary: #f472b6;
+  --primary-rgb: 244 114 182;
+  --bright-from: #f472b6;
+  --bright-to: #fb7185;
+}
+
+:root[data-theme='light'][data-accent='berry'] {
+  --accent-from: #be185d;
+  --accent-to: #9d174d;
+  --accent-rgb: 190 24 93;
+  --accent-2-rgb: 157 23 77;
+  --primary: #9d174d;
+  --primary-rgb: 157 23 77;
+  --bright-from: #be185d;
+  --bright-to: #e11d48;
+}
+
+// Light theme in other colours: background, surfaces, grey text, shadows and artwork turned to the accent's hue.
+// <generated by scripts/tint-light-theme.mjs: do not edit by hand>
+:root[data-theme='light'][data-accent='rose'] {
+  --background: #f5eaee;
+  --surface-2: #f6ecef;
+  --surface-3: #ead9df;
+  --border: #e0ced4;
+  --text: #261217;
+  --muted: #604a50;
+  --placeholder: #725c62;
+  --faint: #927c82;
+  --ring-track: #ead9df;
+  --hero-from: #531423;
+  --hero-to: #8a2f45;
+  --hero-ink: #f1d9e1;
+  --bar-rgb: 252 246 248;
+  --backdrop-rgb: 40 16 22;
+  --shadow-rgb: 83 20 35;
+  --hero-from-rgb: 83 20 35;
+  --leaf-right: url('/theme/rose/sprig.svg?v=88a03ead');
+  --leaf-left: url('/theme/rose/sprig-left.svg?v=a2646ba7');
+  --hero-art: url('/theme/rose/hero.svg?v=bb4877b5');
+}
+
+:root[data-theme='light'][data-accent='ocean'] {
+  --background: #eaeef5;
+  --surface-2: #ecf0f6;
+  --surface-3: #d9dfea;
+  --border: #ced4e0;
+  --text: #121726;
+  --muted: #4a5060;
+  --placeholder: #5c6272;
+  --faint: #7c8292;
+  --ring-track: #d9dfea;
+  --hero-from: #142453;
+  --hero-to: #2f478a;
+  --hero-ink: #d9e1f1;
+  --bar-rgb: 246 248 252;
+  --backdrop-rgb: 16 22 40;
+  --shadow-rgb: 20 36 83;
+  --hero-from-rgb: 20 36 83;
+  --leaf-right: url('/theme/ocean/sprig.svg?v=074fab72');
+  --leaf-left: url('/theme/ocean/sprig-left.svg?v=c13835e1');
+  --hero-art: url('/theme/ocean/hero.svg?v=b1b11440');
+}
+
+:root[data-theme='light'][data-accent='violet'] {
+  --background: #edeaf5;
+  --surface-2: #efecf6;
+  --surface-3: #ded9ea;
+  --border: #d4cee0;
+  --text: #1a1226;
+  --muted: #524a60;
+  --placeholder: #645c72;
+  --faint: #847c92;
+  --ring-track: #ded9ea;
+  --hero-from: #2d1453;
+  --hero-to: #532f8a;
+  --hero-ink: #e1d9f1;
+  --bar-rgb: 248 246 252;
+  --backdrop-rgb: 26 16 40;
+  --shadow-rgb: 45 20 83;
+  --hero-from-rgb: 45 20 83;
+  --leaf-right: url('/theme/violet/sprig.svg?v=124994f5');
+  --leaf-left: url('/theme/violet/sprig-left.svg?v=00334051');
+  --hero-art: url('/theme/violet/hero.svg?v=a2621728');
+}
+
+:root[data-theme='light'][data-accent='sunset'] {
+  --background: #f5efea;
+  --surface-2: #f6f0ec;
+  --surface-3: #eae1d9;
+  --border: #e0d6ce;
+  --text: #261d12;
+  --muted: #60564a;
+  --placeholder: #72685c;
+  --faint: #92877c;
+  --ring-track: #eae1d9;
+  --hero-from: #533614;
+  --hero-to: #8a602f;
+  --hero-ink: #f1e4d9;
+  --bar-rgb: 252 249 246;
+  --backdrop-rgb: 40 29 16;
+  --shadow-rgb: 83 54 20;
+  --hero-from-rgb: 83 54 20;
+  --leaf-right: url('/theme/sunset/sprig.svg?v=c0f03015');
+  --leaf-left: url('/theme/sunset/sprig-left.svg?v=09b74160');
+  --hero-art: url('/theme/sunset/hero.svg?v=5e247e76');
+}
+
+:root[data-theme='light'][data-accent='berry'] {
+  --background: #f5eaf0;
+  --surface-2: #f6ecf1;
+  --surface-3: #ead9e1;
+  --border: #e0ced7;
+  --text: #26121a;
+  --muted: #604a53;
+  --placeholder: #725c65;
+  --faint: #927c85;
+  --ring-track: #ead9e1;
+  --hero-from: #53142e;
+  --hero-to: #8a2f55;
+  --hero-ink: #f1d9e5;
+  --bar-rgb: 252 246 249;
+  --backdrop-rgb: 40 16 26;
+  --shadow-rgb: 83 20 46;
+  --hero-from-rgb: 83 20 46;
+  --leaf-right: url('/theme/berry/sprig.svg?v=20cd405f');
+  --leaf-left: url('/theme/berry/sprig-left.svg?v=b400d1f7');
+  --hero-art: url('/theme/berry/hero.svg?v=46585d94');
+}
+// </generated>
+
+// Text size: everything is in rem, so the whole app follows.
+:root[data-text-size='small'] {
+  font-size: 93.75%;
+}
+
+:root[data-text-size='large'] {
+  font-size: 112.5%;
+}
+
+// Corners.
+:root[data-corners='soft'] {
+  --radius: 0.75rem;
+  --radius-sm: 0.5rem;
+  --radius-pill: 0.75rem;
+}
+
+:root[data-corners='square'] {
+  --radius: 0.3rem;
+  --radius-sm: 0.25rem;
+  --radius-pill: 0.3rem;
+}
+
+// Fewer animations: on top of the device's own "reduce motion", which the app already follows.
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, rgb(var(--accent-rgb) / 0.14), transparent 70%),
+    radial-gradient(40rem 25rem at -10% 10%, rgb(var(--accent-2-rgb) / 0.08), transparent 70%),
+    var(--background);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: Inter, 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+// Light theme: leaf sprigs in two corners, behind every page.
+:root[data-theme='light'] body {
+  min-height: 100dvh; // or the leaves are cut off where a short page ends
+  background:
+    var(--leaf-right) right -5rem top 1rem / 30rem no-repeat fixed,
+    var(--leaf-left) left -7rem bottom -5rem / 28rem no-repeat fixed;
+
+  // Narrow screens have no empty margins: keep the leaves small and in the corners.
+  @media (max-width: 57rem) {
+    background-position:
+      right -3rem top 3rem,
+      left -4rem bottom -1rem;
+    background-size: 12rem, 13rem;
+  }
+
+  // Focus mode stays calm: nothing behind the sets.
+  &:has(.focus-page) {
+    background: none;
+  }
+}
+
+// ---- Backgrounds (Profile → Appearance). Decorated is the default above: glow when dark, leaves when light. ----
+// The rest are drawn here in the accent colour, so they follow the colour choice. Each mixin draws the page
+// (attachment fixed) and the little preview on the Appearance card (scroll), so the two always match.
+$bg-glow: radial-gradient(80% 60% at 90% 0%, rgb(var(--accent-rgb) / 0.14), transparent 70%);
+
+@mixin bg-plain($attach) {
+  background: var(--background);
+}
+
+@mixin bg-aurora($attach) {
+  background:
+    radial-gradient(75% 55% at 0% 0%, rgb(var(--accent-rgb) / 0.3), transparent 70%),
+    radial-gradient(60% 50% at 100% 35%, rgb(var(--accent-2-rgb) / 0.22), transparent 70%),
+    radial-gradient(80% 50% at 40% 105%, rgb(var(--primary-rgb) / 0.16), transparent 70%),
+    var(--background);
+  background-attachment: $attach;
+}
+
+@mixin bg-dots($attach, $size: 22px) {
+  background:
+    radial-gradient(circle, rgb(var(--primary-rgb) / 0.24) 1px, transparent 1.6px) 0 0 / #{$size} #{$size},
+    $bg-glow,
+    var(--background);
+  background-attachment: $attach;
+}
+
+@mixin bg-grid($attach, $size: 36px) {
+  $line: rgb(var(--primary-rgb) / 0.12);
+  background:
+    linear-gradient($line 1px, transparent 1px) 0 0 / #{$size} #{$size},
+    linear-gradient(90deg, $line 1px, transparent 1px) 0 0 / #{$size} #{$size},
+    $bg-glow,
+    var(--background);
+  background-attachment: $attach;
+}
+
+// Rings spreading from the top right corner, like a drop in water.
+@mixin bg-ripples($attach, $gap: 46px) {
+  background:
+    repeating-radial-gradient(
+      circle at 100% 0%,
+      transparent 0 calc($gap - 1.5px),
+      rgb(var(--primary-rgb) / 0.1) calc($gap - 1.5px) $gap
+    ),
+    $bg-glow,
+    var(--background);
+  background-attachment: $attach;
+}
+
+// The page: drawn on <html> (it fills the whole window), with nothing on <body> over it.
+:root[data-background='plain'] {
+  @include bg-plain(fixed);
+}
+
+:root[data-background='aurora'] {
+  @include bg-aurora(fixed);
+}
+
+:root[data-background='dots'] {
+  @include bg-dots(fixed);
+}
+
+:root[data-background='grid'] {
+  @include bg-grid(fixed);
+}
+
+:root[data-background='ripples'] {
+  @include bg-ripples(fixed);
+}
+
+:root:not([data-background='decorated']) body {
+  background: none;
+}
+
+// The previews on the Appearance card.
+.bg-preview {
+  &[data-bg='decorated'] {
+    background:
+      radial-gradient(90% 70% at 85% -10%, rgb(var(--accent-rgb) / 0.3), transparent 70%),
+      radial-gradient(70% 60% at -10% 10%, rgb(var(--accent-2-rgb) / 0.16), transparent 70%),
+      var(--background);
+
+    :root[data-theme='light'] & {
+      background:
+        var(--leaf-right) right -1.2rem top -0.4rem / 3.6rem no-repeat,
+        var(--leaf-left) left -1.4rem bottom -1.2rem / 3.4rem no-repeat,
+        var(--background);
+    }
+  }
+
+  &[data-bg='plain'] {
+    @include bg-plain(scroll);
+  }
+
+  &[data-bg='aurora'] {
+    @include bg-aurora(scroll);
+  }
+
+  &[data-bg='dots'] {
+    @include bg-dots(scroll, 10px);
+  }
+
+  &[data-bg='grid'] {
+    @include bg-grid(scroll, 14px);
+  }
+
+  &[data-bg='ripples'] {
+    @include bg-ripples(scroll, 14px);
+  }
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
+}
+
+a {
+  color: var(--primary);
+}
+
+::selection {
+  background: rgb(var(--primary-rgb) / 0.35);
+}
+
+// ---- Shared building blocks ----
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.1s,
+    box-shadow 0.15s;
+
+  &:hover:not(:disabled) {
+    background: var(--surface-3);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &.primary {
+    border-color: transparent;
+    background: var(--accent-gradient);
+    color: var(--on-accent);
+    box-shadow: var(--accent-glow);
+
+    &:hover:not(:disabled) {
+      background: var(--accent-gradient);
+      box-shadow: 0 10px 28px rgb(var(--accent-rgb) / 0.5);
+    }
+  }
+
+  &.danger {
+    border-color: transparent;
+    background: transparent;
+    color: var(--danger);
+
+    &:hover:not(:disabled) {
+      background: var(--danger-soft);
+    }
+  }
+
+  &.icon {
+    padding: 0.35rem 0.6rem;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+
+  label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  input,
+  textarea,
+  select {
+    width: 100%;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    transition: border-color 0.15s;
+
+    &::placeholder {
+      color: var(--placeholder);
+    }
+
+    &:focus {
+      outline: 3px solid var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    &.ng-invalid.ng-touched {
+      border-color: var(--danger);
+    }
+  }
+
+  .error {
+    font-size: 0.8rem;
+    color: var(--danger);
+  }
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+
+  h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 800;
+  }
+}
+
+.alert {
+  padding: 0.75rem 1rem;
+  border: 1px solid rgb(var(--danger-rgb) / 0.3);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+// Round icon bubble used next to numbers and list rows.
+.icon-bubble {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--border);
+
+  svg {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+}
+
+// ---- Editor pages (routine editor, workout logger) ----
+
+.editor-page {
+  .section {
+    display: grid;
+    gap: 1rem;
+    padding: 1.1rem;
+  }
+
+  .optional {
+    font-weight: 400;
+  }
+
+  .types {
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      margin-bottom: 0.35rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+  }
+
+  .type-options {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+
+    @media (max-width: 30rem) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .type-option {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.6rem 0.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-weight: 500;
+    cursor: pointer;
+
+    input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    &:has(input:focus-visible) {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    &.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .type-icon {
+      font-size: 1.4rem;
+    }
+  }
+
+  .exercises {
+    margin-top: 1.5rem;
+
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0 0 0.75rem;
+      font-size: 1.1rem;
+    }
+
+    .count {
+      padding: 0 0.5rem;
+      border-radius: var(--radius-pill);
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.8rem;
+    }
+  }
+
+  .alert {
+    margin: 1rem 0 0;
+  }
+
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+
+    .spacer {
+      flex: 1;
+    }
+
+    // Phones: Cancel | Save side by side, Delete underneath.
+    @media (max-width: 30rem) {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+
+      .spacer {
+        display: none;
+      }
+
+      .danger {
+        grid-column: 1 / -1;
+        order: 3;
+      }
+    }
+  }
+}
+
+// 🏆 next to an exercise that set a personal record.
+.pr-chip {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--warn-rgb) / 0.15);
+  color: var(--warn);
+  font-size: 0.7rem;
+  font-weight: 700;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

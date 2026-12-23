@@ -1,0 +1,105 @@
+<main class="welcome">
+  <section class="card" aria-labelledby="welcome-title">
+    <div class="top">
+      <ol class="dots" aria-label="Step {{ index() + 1 }} of {{ steps.length }}">
+        @for (s of steps; track s; let i = $index) {
+          <li [class.done]="i < index()" [class.current]="i === index()" [attr.aria-current]="i === index() ? 'step' : null"></li>
+        }
+      </ol>
+      <button type="button" class="link skip-all" (click)="skipAll()" [disabled]="busy()">Skip setup</button>
+    </div>
+
+    <form novalidate (submit)="$event.preventDefault(); next()">
+      @switch (step()) {
+        @case ('you') {
+          <h1 id="welcome-title">Welcome to FitTrack!</h1>
+          <p class="lead">A few details make it yours. Everything is optional, and you can change it later on your Profile.</p>
+
+          @if (auth.user(); as u) {
+            <div class="photo">
+              <span class="ring"><app-avatar [name]="name() || u.displayName" [photoUrl]="u.photoUrl" /></span>
+              <button type="button" class="btn" (click)="file.click()" [disabled]="busy()">
+                {{ u.photoUrl ? 'Change photo' : 'Add a photo' }}
+              </button>
+              <input #file type="file" accept="image/*" hidden (change)="pickPhoto($event)" />
+            </div>
+          }
+          <div class="field">
+            <label for="welcome-name">What should we call you?</label>
+            <input id="welcome-name" [value]="name()" (input)="name.set(text($event))" maxlength="100" autocomplete="name" />
+          </div>
+        }
+
+        @case ('units') {
+          <h1 id="welcome-title">Your units</h1>
+          <p class="lead">Used for every number in the app.</p>
+
+          <fieldset class="choices">
+            <legend>Weight</legend>
+            <label class="choice"><input type="radio" name="weight" [checked]="weight() === 'Kg'" (change)="weight.set('Kg')" /> <span><strong>Kilograms</strong> kg</span></label>
+            <label class="choice"><input type="radio" name="weight" [checked]="weight() === 'Lb'" (change)="weight.set('Lb')" /> <span><strong>Pounds</strong> lb</span></label>
+          </fieldset>
+          <fieldset class="choices">
+            <legend>Distance and size</legend>
+            <label class="choice"><input type="radio" name="distance" [checked]="distance() === 'Km'" (change)="distance.set('Km')" /> <span><strong>Metric</strong> km · cm</span></label>
+            <label class="choice"><input type="radio" name="distance" [checked]="distance() === 'Mi'" (change)="distance.set('Mi')" /> <span><strong>Imperial</strong> mi · in</span></label>
+          </fieldset>
+        }
+
+        @case ('body') {
+          <h1 id="welcome-title">About you</h1>
+          <p class="lead">For your BMI, age and a weight trend. Leave out anything you'd rather not share.</p>
+
+          @if (imperial()) {
+            <fieldset class="field">
+              <legend>Height</legend>
+              <div class="pair">
+                <label class="visually-hidden" for="welcome-ft">Feet</label>
+                <input id="welcome-ft" type="number" inputmode="numeric" min="1" max="9" [value]="feet() ?? ''" (input)="feet.set(read($event))" />
+                <span>ft</span>
+                <label class="visually-hidden" for="welcome-in">Inches</label>
+                <input id="welcome-in" type="number" inputmode="decimal" min="0" max="11.9" step="0.5" [value]="inches() ?? ''" (input)="inches.set(read($event))" />
+                <span>in</span>
+              </div>
+            </fieldset>
+          } @else {
+            <div class="field">
+              <label for="welcome-cm">Height</label>
+              <div class="pair">
+                <input id="welcome-cm" type="number" inputmode="decimal" min="50" max="275" step="0.5" [value]="cm() ?? ''" (input)="cm.set(read($event))" />
+                <span>cm</span>
+              </div>
+            </div>
+          }
+          <div class="field">
+            <label for="welcome-weight">Weight today</label>
+            <div class="pair">
+              <input id="welcome-weight" type="number" inputmode="decimal" step="0.1" [min]="weightRange().min" [max]="weightRange().max"
+                     [value]="bodyWeight() ?? ''" (input)="bodyWeight.set(read($event))" />
+              <span>{{ weightUnit() }}</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="welcome-birthday">Birthday</label>
+            <input id="welcome-birthday" type="date" [max]="today" [value]="birthDate()" (change)="birthDate.set(text($event))" />
+          </div>
+        }
+      }
+
+      @if (message(); as text) {
+        <p class="alert" role="alert">{{ text }}</p>
+      }
+
+      <div class="actions">
+        @if (index() > 0) {
+          <button type="button" class="btn" (click)="back()" [disabled]="busy()">Back</button>
+        }
+        <span class="spacer"></span>
+        <button type="button" class="link" (click)="skipStep()" [disabled]="busy()">Skip</button>
+        <button type="submit" class="btn primary" [disabled]="busy()">
+          {{ busy() ? 'Saving…' : last() ? 'Finish' : 'Next' }}
+        </button>
+      </div>
+    </form>
+  </section>
+</main>

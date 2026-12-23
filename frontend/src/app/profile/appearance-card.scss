@@ -1,0 +1,329 @@
+:host {
+  display: block;
+}
+
+.appearance {
+  scroll-margin-top: 5.5rem; // clear of the sticky top bar when opened from the menu (#appearance)
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+
+  > div {
+    flex: 1 1 18rem;
+  }
+
+  h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1.15rem;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.muted,
+.hint {
+  color: var(--muted);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.settings {
+  display: grid;
+  margin: 0;
+}
+
+.setting {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 0.4rem 1rem;
+  align-items: start;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--border);
+
+  @media (max-width: 36rem) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+dt {
+  padding-top: 0.45rem;
+  font-weight: 600;
+
+  label {
+    cursor: inherit;
+  }
+
+  @media (max-width: 36rem) {
+    padding-top: 0;
+  }
+}
+
+dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); // or the background tiles widen the column past the card
+  gap: 0.4rem;
+  justify-items: start;
+  margin: 0;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+// Same pill switcher as elsewhere: one choice out of a few.
+.segments {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.95rem;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    &[aria-pressed='true'] {
+      background: var(--accent-gradient);
+      color: var(--on-accent);
+    }
+  }
+
+  .size-small {
+    font-size: 0.85rem;
+  }
+
+  .size-large {
+    font-size: 1.1rem;
+  }
+}
+
+// A little corner to show each shape.
+.corner {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-top: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+
+  &.corner-rounded {
+    border-top-left-radius: 0.7rem;
+  }
+
+  &.corner-soft {
+    border-top-left-radius: 0.35rem;
+  }
+
+  &.corner-square {
+    border-top-left-radius: 0.05rem;
+  }
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.swatch {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+
+    .swatch-color {
+      outline: 2px solid var(--primary);
+      outline-offset: 3px;
+    }
+  }
+
+  &[aria-pressed='true'] {
+    color: var(--text);
+
+    .swatch-color {
+      box-shadow:
+        0 0 0 3px var(--surface),
+        0 0 0 5px var(--text);
+    }
+  }
+}
+
+.swatch-color {
+  display: block;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1);
+  transition: box-shadow 0.15s;
+}
+
+// Background tiles: a tiny page with a card on it. The patterns themselves are in styles.scss (.bg-preview).
+.backgrounds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 34rem;
+}
+
+.background {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover .bg-preview {
+    border-color: var(--muted);
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    .bg-preview {
+      outline: 2px solid var(--primary);
+      outline-offset: 3px;
+    }
+  }
+
+  &[aria-pressed='true'] {
+    color: var(--text);
+
+    .bg-preview {
+      border-color: transparent;
+      box-shadow:
+        0 0 0 2px var(--surface),
+        0 0 0 4px var(--text);
+    }
+  }
+}
+
+.bg-preview {
+  position: relative;
+  display: block;
+  height: 3.25rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: box-shadow 0.15s;
+}
+
+.mini-card {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: -0.4rem;
+  height: 1.7rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius-sm) * 0.6);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+// An on/off switch built on a real checkbox.
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 500;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+
+  .track {
+    position: relative;
+    flex: none;
+    width: 2.6rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    background: var(--surface-3);
+    transition: background 0.15s;
+  }
+
+  .thumb {
+    position: absolute;
+    top: 0.2rem;
+    left: 0.2rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+    transition: transform 0.15s;
+  }
+
+  input:checked + .track {
+    background: var(--accent-gradient);
+
+    .thumb {
+      transform: translateX(1.1rem);
+    }
+  }
+
+  input:focus-visible + .track {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}

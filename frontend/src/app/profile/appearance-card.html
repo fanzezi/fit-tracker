@@ -1,0 +1,116 @@
+<section id="appearance" class="card appearance" aria-labelledby="appearance-title">
+  <div class="head">
+    <div>
+      <h2 id="appearance-title">Appearance</h2>
+      <p class="muted">Make FitTrack yours. Changes show right away and are saved to your account, so they follow you to every device.</p>
+    </div>
+    @if (!isDefault()) {
+      <button type="button" class="link" (click)="theme.reset()">Reset to default</button>
+    }
+  </div>
+
+  <dl class="settings">
+    <div class="setting">
+      <dt id="look-theme">Theme</dt>
+      <dd>
+        <div class="segments" role="group" aria-labelledby="look-theme">
+          @for (o of themes; track o.value) {
+            <button type="button" [attr.aria-pressed]="look().theme === o.value" (click)="set({ theme: o.value })">{{ o.label }}</button>
+          }
+        </div>
+        @if (look().theme === 'system') {
+          <p class="hint">Follows your phone or computer's light or dark setting.</p>
+        }
+      </dd>
+    </div>
+
+    <div class="setting">
+      <dt id="look-accent">Color</dt>
+      <dd>
+        <div class="swatches" role="group" aria-labelledby="look-accent">
+          @for (o of accents; track o.value) {
+            <button
+              type="button"
+              class="swatch"
+              [attr.aria-pressed]="look().accent === o.value"
+              [attr.aria-label]="o.label"
+              [title]="o.label"
+              (click)="set({ accent: o.value })"
+            >
+              <span class="swatch-color" [style.background]="swatch(o.value)"></span>
+              <span class="swatch-label">{{ o.label }}</span>
+            </button>
+          }
+        </div>
+        @if (look().accent === 'Default') {
+          <p class="hint">FitTrack's own: rose when dark, green when light.</p>
+        }
+      </dd>
+    </div>
+
+    <div class="setting">
+      <dt id="look-background">Background</dt>
+      <dd>
+        <div class="backgrounds" role="group" aria-labelledby="look-background">
+          @for (o of backgrounds; track o.value) {
+            <button
+              type="button"
+              class="background"
+              [attr.aria-pressed]="look().background === o.value"
+              [attr.aria-label]="o.label"
+              (click)="set({ background: o.value })"
+            >
+              <span class="bg-preview" [attr.data-bg]="o.value.toLowerCase()" aria-hidden="true"><span class="mini-card"></span></span>
+              <span class="swatch-label">{{ o.label }}</span>
+            </button>
+          }
+        </div>
+        <p class="hint">{{ backgroundHint() }}</p>
+      </dd>
+    </div>
+
+    <div class="setting">
+      <dt id="look-text">Text size</dt>
+      <dd>
+        <div class="segments" role="group" aria-labelledby="look-text">
+          @for (o of textSizes; track o.value) {
+            <button
+              type="button"
+              [class]="'size-' + o.value.toLowerCase()"
+              [attr.aria-pressed]="look().textSize === o.value"
+              (click)="set({ textSize: o.value })"
+            >
+              {{ o.label }}
+            </button>
+          }
+        </div>
+      </dd>
+    </div>
+
+    <div class="setting">
+      <dt id="look-corners">Corners</dt>
+      <dd>
+        <div class="segments" role="group" aria-labelledby="look-corners">
+          @for (o of cornerStyles; track o.value) {
+            <button type="button" [attr.aria-pressed]="look().corners === o.value" (click)="set({ corners: o.value })">
+              <span class="corner" [class]="'corner corner-' + o.value.toLowerCase()" aria-hidden="true"></span>
+              {{ o.label }}
+            </button>
+          }
+        </div>
+      </dd>
+    </div>
+
+    <div class="setting">
+      <dt><label for="look-motion">Animations</label></dt>
+      <dd>
+        <label class="switch">
+          <input id="look-motion" type="checkbox" role="switch" [checked]="look().reduceMotion" (change)="set({ reduceMotion: $any($event.target).checked })" />
+          <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+          <span>Reduce animations</span>
+        </label>
+        <p class="hint">Your device's own "reduce motion" setting is always followed too.</p>
+      </dd>
+    </div>
+  </dl>
+</section>

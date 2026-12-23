@@ -1,0 +1,108 @@
+<section class="card body-card" aria-labelledby="body-title">
+  <div class="head">
+    <div>
+      <h2 id="body-title">Body</h2>
+      <p class="muted">Weight and measurements, to see how they change over time.</p>
+    </div>
+    @if (!logging()) {
+      <button type="button" class="btn primary" (click)="openLog()">+ Log measurements</button>
+    }
+  </div>
+
+  @if (logging()) {
+    <form class="log-form" (submit)="$event.preventDefault(); save()" aria-label="Log measurements">
+      <div class="field date">
+        <label for="m-date">Day</label>
+        <input id="m-date" type="date" [max]="today" [value]="logDate()" (change)="logDate.set($any($event.target).value)" />
+        @if (errors()['date']; as e) {
+          <span class="error">{{ e }}</span>
+        }
+      </div>
+      <div class="inputs">
+        @for (k of kinds; track k.kind) {
+          @let r = range(k.kind);
+          <div class="field">
+            <label [for]="'m-' + k.kind">{{ k.label }} <span class="unit">({{ unit(k.kind) }})</span></label>
+            <input
+              [id]="'m-' + k.kind"
+              type="number"
+              inputmode="decimal"
+              step="0.1"
+              [min]="r.min"
+              [max]="r.max"
+              [value]="drafts()[k.kind] ?? ''"
+              (input)="setDraft(k.kind, $event)"
+              [attr.aria-invalid]="!!errors()[k.kind]"
+              [attr.aria-describedby]="k.hint ? 'm-hint-' + k.kind : null"
+            />
+            @if (errors()[k.kind]; as e) {
+              <span class="error">{{ e }}</span>
+            } @else if (k.hint) {
+              <span class="hint" [id]="'m-hint-' + k.kind">{{ k.hint }}</span>
+            }
+          </div>
+        }
+      </div>
+      <p class="muted small">Fill in only what you measured. Logging a measurement again on the same day replaces it.</p>
+      @if (errors()['form']; as e) {
+        <p class="alert" role="alert">{{ e }}</p>
+      }
+      <div class="actions">
+        <button type="submit" class="btn primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+        <button type="button" class="btn" (click)="logging.set(false)">Cancel</button>
+      </div>
+    </form>
+  }
+
+  @if (store.all.error()) {
+    <p class="alert">Couldn't load your measurements.</p>
+  } @else if (store.all.isLoading() && tiles().length === 0) {
+    <p class="empty">Loading…</p>
+  } @else if (tiles().length === 0) {
+    @if (!logging()) {
+      <p class="empty">Nothing logged yet. Start with your weight: one number now and then is enough to see a trend.</p>
+    }
+  } @else {
+    <div class="tiles" role="group" aria-label="Choose what the chart shows">
+      @for (t of tiles(); track t.kind) {
+        <button type="button" class="tile" [attr.aria-pressed]="selected() === t.kind" (click)="selected.set(t.kind)">
+          <span class="label">{{ t.label }}</span>
+          <strong>{{ t.value }}</strong>
+          @if (t.change; as c) {
+            <span class="change" [attr.data-direction]="c.direction">{{ c.text }}</span>
+          } @else {
+            <span class="change">{{ date(t.date) }}</span>
+          }
+        </button>
+      }
+    </div>
+
+    @if (selected(); as kind) {
+      <div class="chart-block">
+        @if (points().length > 1) {
+          <app-progress-chart [points]="points()" [formatter]="formatter()" noun="entries" />
+        } @else {
+          <p class="empty small">Log it again on another day to see a chart.</p>
+        }
+
+        <button type="button" class="btn small-btn" (click)="showList.set(!showList())" [attr.aria-expanded]="showList()">
+          {{ showList() ? 'Hide entries' : 'All entries (' + entries().length + ')' }}
+        </button>
+        @if (showList()) {
+          @if (errors()['list']; as e) {
+            <p class="alert" role="alert">{{ e }}</p>
+          }
+          <ul class="entries">
+            @for (m of entries(); track m.id) {
+              <li>
+                <span class="when">{{ date(m.date) }}</span>
+                <strong>{{ show(m) }}</strong>
+                <button type="button" class="btn icon danger" (click)="remove(m)" [attr.aria-label]="'Delete ' + show(m) + ' on ' + date(m.date)">✕</button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+  }
+</section>

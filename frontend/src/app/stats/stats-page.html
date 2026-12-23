@@ -1,0 +1,218 @@
+<div class="page-header">
+  <div>
+    <h1>Stats</h1>
+    <p class="muted">Everything you've logged: totals, your calendar and how you're progressing.</p>
+  </div>
+</div>
+
+@if (stats.error()) {
+  <p class="alert" role="alert">Couldn't load your statistics. Try reloading the page.</p>
+}
+
+@let s = stats.value();
+
+<!-- Headline numbers -->
+<section class="card metrics" aria-label="Totals">
+  <div class="metric">
+    <span class="icon-bubble" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11" /></svg>
+    </span>
+    <span class="metric-text">
+      <span class="metric-label">Workouts</span>
+      <span class="metric-value">{{ compact(s?.totalWorkouts ?? 0) }}</span>
+      <span class="metric-sub">{{ s?.workoutsLast7Days ?? 0 }} in the last 7 days</span>
+    </span>
+  </div>
+  <div class="metric">
+    <span class="icon-bubble" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
+    </span>
+    <span class="metric-text">
+      <span class="metric-label">Sets</span>
+      <span class="metric-value">{{ compact(s?.totalSets ?? 0) }}</span>
+      <span class="metric-sub">{{ compact(s?.totalReps ?? 0) }} reps</span>
+    </span>
+  </div>
+  <div class="metric">
+    <span class="icon-bubble" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M7 8h10l2 12H5zM9.5 8a2.5 2.5 0 0 1 5 0" /></svg>
+    </span>
+    <span class="metric-text">
+      <span class="metric-label">Weight lifted</span>
+      <span class="metric-value">{{ compact(weightIn(s?.totalVolumeKg ?? 0)) }} <small>{{ weightUnit() }}</small></span>
+      <span class="metric-sub">sets × reps × weight</span>
+    </span>
+  </div>
+  <div class="metric">
+    <span class="icon-bubble" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M5 19c3 0 3-5 7-5s4-5 7-5M5 19h.01M19 9h.01" /><circle cx="5" cy="19" r="2" /><circle cx="19" cy="9" r="2" /></svg>
+    </span>
+    <span class="metric-text">
+      <span class="metric-label">Distance</span>
+      <span class="metric-value">{{ compact(distanceIn(s?.totalDistanceKm ?? 0)) }} <small>{{ distanceUnit() }}</small></span>
+      <span class="metric-sub">{{ compact(s?.totalDurationMinutes ?? 0) }} min timed</span>
+    </span>
+  </div>
+</section>
+
+<!-- Calendar -->
+<section class="card calendar" aria-labelledby="calendar-title">
+  <div class="calendar-head">
+    <h2 id="calendar-title">{{ monthLabel() }}</h2>
+    <div class="calendar-nav">
+      <button type="button" class="btn icon" (click)="changeMonth(-1)" aria-label="Previous month">‹</button>
+      <button type="button" class="btn small" (click)="goToToday()" [disabled]="isCurrentMonth() && selected() === today">Today</button>
+      <button type="button" class="btn icon" (click)="changeMonth(1)" aria-label="Next month">›</button>
+    </div>
+  </div>
+
+  <div class="grid" role="grid" [attr.aria-busy]="workouts.isLoading()">
+    @for (d of weekdays; track d) {
+      <div class="weekday" role="columnheader">{{ d }}</div>
+    }
+    @for (day of grid(); track day.date) {
+      @let dayWorkouts = workoutsByDay().get(day.date) ?? [];
+      @let mood = moodByDay().get(day.date);
+      <button
+        type="button"
+        class="day"
+        role="gridcell"
+        [class.outside]="!day.inMonth"
+        [class.today]="day.date === today"
+        [class.selected]="day.date === selected()"
+        [class.has-workouts]="dayWorkouts.length > 0"
+        [attr.aria-label]="dayLabel(day.date)"
+        [attr.aria-selected]="day.date === selected()"
+        (click)="select(day.date)"
+      >
+        <span class="day-top">
+          <span class="day-number">{{ day.day }}</span>
+          @if (mood) {
+            <app-mood-face class="day-mood" [score]="mood.score" />
+          }
+        </span>
+        <span class="chips" aria-hidden="true">
+          @for (w of dayWorkouts.slice(0, 2); track w.id) {
+            <span class="chip" [style.--type-color]="colors[w.type]">
+              <span class="chip-icon"><app-icon [name]="types[w.type].icon" /></span>
+              <span class="chip-name">{{ w.name }}</span>
+            </span>
+          }
+          @if (dayWorkouts.length > 2) {
+            <span class="more">+{{ dayWorkouts.length - 2 }} more</span>
+          }
+        </span>
+      </button>
+    }
+  </div>
+
+  <div class="day-detail" aria-live="polite">
+    <div class="day-detail-head">
+      <h3>{{ selectedLabel() }}</h3>
+      @if (selected() <= today) {
+        <a class="btn small" routerLink="/workouts/new" [queryParams]="{ date: selected() }">+ Log on this day</a>
+      }
+    </div>
+    @if (selectedWorkouts().length === 0) {
+      <p class="muted">No workouts this day.</p>
+    } @else {
+      <ul class="day-workouts">
+        @for (w of selectedWorkouts(); track w.id) {
+          <li>
+            <a [routerLink]="['/workouts', w.id]" class="day-workout">
+              <span class="type-badge" [style.--type-color]="colors[w.type]">
+                <span aria-hidden="true"><app-icon [name]="types[w.type].icon" /></span> {{ types[w.type].label }}
+              </span>
+              <span class="dw-name">{{ w.name }}</span>
+              <span class="muted dw-line">{{ summaryLine(w) }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</section>
+
+<div class="two-col">
+  <!-- Workouts per week: single series, so no legend -->
+  <section class="card chart" aria-labelledby="weekly-title">
+    <div class="chart-head">
+      <h2 id="weekly-title">Workouts per week</h2>
+      <button type="button" class="btn small" (click)="showWeeklyTable.set(!showWeeklyTable())" [attr.aria-pressed]="showWeeklyTable()">
+        {{ showWeeklyTable() ? 'Show chart' : 'Show table' }}
+      </button>
+    </div>
+    <p class="muted chart-sub">Last 12 weeks, Monday to Sunday</p>
+
+    @let w = weekly();
+    @if (showWeeklyTable()) {
+      <table class="data-table">
+        <thead>
+          <tr><th scope="col">Week of</th><th scope="col" class="num">Workouts</th></tr>
+        </thead>
+        <tbody>
+          @for (b of w.bars; track b.weekStart) {
+            <tr><td>{{ b.label }}</td><td class="num">{{ b.count }}</td></tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <div class="bars" role="img" [attr.aria-label]="'Workouts per week for the last 12 weeks. Use Show table for the numbers.'">
+        <div class="y-axis" aria-hidden="true">
+          @for (t of w.ticks; track t) {
+            <span>{{ t }}</span>
+          }
+        </div>
+        <div class="plot">
+          <div class="gridlines" aria-hidden="true">
+            @for (t of w.ticks; track t) {
+              <span></span>
+            }
+          </div>
+          @for (b of w.bars; track b.weekStart; let i = $index, last = $last) {
+            <div
+              class="bar-slot"
+              (mouseenter)="hoveredWeek.set(i)"
+              (mouseleave)="hoveredWeek.set(null)"
+            >
+              @if (b.count > 0) {
+                <span class="bar" [style.height.%]="b.heightPct"></span>
+              }
+              @if (hoveredWeek() === i) {
+                <span class="tooltip" role="tooltip" [style.bottom]="'calc(' + b.heightPct + '% + 0.4rem)'">
+                  <strong>Week of {{ b.label }}</strong>
+                  {{ b.count }} {{ b.count === 1 ? 'workout' : 'workouts' }}
+                </span>
+              }
+              @if (i % 3 === 2 || last) {
+                <span class="x-label">{{ b.label }}</span>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- Mix of workout types -->
+  <section class="card chart" aria-labelledby="types-title">
+    <h2 id="types-title">By type</h2>
+    <p class="muted chart-sub">All workouts logged</p>
+    <ul class="type-bars">
+      @for (t of typeMix(); track t.type) {
+        <li>
+          <span class="type-name"><span aria-hidden="true"><app-icon [name]="types[t.type].icon" /></span> {{ types[t.type].label }}</span>
+          <span class="type-track">
+            @if (t.count > 0) {
+              <span class="type-fill" [style.width.%]="t.widthPct" [style.background]="colors[t.type]"></span>
+            }
+          </span>
+          <span class="type-count">{{ t.count }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+</div>
+
+<!-- Per-exercise progress -->
+<app-exercise-progress [exercises]="s?.exercises ?? []" />

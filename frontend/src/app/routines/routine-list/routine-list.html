@@ -1,0 +1,67 @@
+<div class="page-header">
+  <h1>Your routines</h1>
+  <a class="btn primary" routerLink="/routines/new">+ New routine</a>
+</div>
+
+@if (routines.isLoading() && !routines.hasValue()) {
+  <p class="muted">Loading routines…</p>
+} @else if (routines.error()) {
+  <div class="alert">
+    Couldn't load your routines.
+    <button type="button" class="btn" (click)="routines.reload()">Try again</button>
+  </div>
+} @else if ((routines.value() ?? []).length === 0) {
+  <div class="empty card">
+    <p class="empty-icon" aria-hidden="true"><app-icon name="dumbbell" /> <app-icon name="yoga" /> <app-icon name="run" /></p>
+    <h2>No routines yet</h2>
+    <p class="muted">Create your first routine: a gym split, a yoga flow or a running plan.</p>
+    <a class="btn primary" routerLink="/routines/new">Create a routine</a>
+  </div>
+} @else {
+  @if (usedTypes().length > 1) {
+    <div class="filters" role="group" aria-label="Filter by type">
+      @for (t of usedTypes(); track t.value) {
+        <button
+          type="button"
+          class="chip"
+          [class.selected]="filter() === t.value"
+          [attr.aria-pressed]="filter() === t.value"
+          (click)="toggleFilter(t.value)"
+        >
+          <app-icon [name]="t.icon" /> {{ t.label }}
+        </button>
+      }
+    </div>
+  }
+
+  <ul class="list">
+    @for (routine of visible(); track routine.id) {
+      <li class="row card">
+        <a class="routine" [routerLink]="['/routines', routine.id]">
+          <span class="icon" aria-hidden="true"><app-icon [name]="types[routine.type].icon" /></span>
+          <span class="info">
+            <span class="name">{{ routine.name }}</span>
+            <span class="meta">
+              {{ types[routine.type].label }} ·
+              {{ routine.itemCount }} {{ routine.itemCount === 1 ? 'exercise' : 'exercises' }} ·
+              updated {{ routine.updatedAt | date: 'mediumDate' }}
+            </span>
+          </span>
+        </a>
+        <!-- Siblings of the card link, not inside it: links and buttons can't be nested in a link. -->
+        <div class="actions">
+          <a
+            class="btn small"
+            routerLink="/workouts/new"
+            [queryParams]="{ routineId: routine.id }"
+            [attr.aria-label]="'Log a workout from ' + routine.name"
+          >Log</a>
+          @if (routine.type === 'Gym' && routine.itemCount > 0) {
+            <button type="button" class="btn small primary" (click)="start(routine.id)"
+                    [attr.aria-label]="'Start ' + routine.name + ' in focus mode'"><app-icon name="play" /> Start</button>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+}

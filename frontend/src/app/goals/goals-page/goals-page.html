@@ -1,0 +1,110 @@
+<div class="page-header">
+  <h1>Goals</h1>
+  @if (editing() !== 'new') {
+    <button type="button" class="btn primary" (click)="add()">+ New goal</button>
+  }
+</div>
+
+@if (message(); as text) {
+  <p class="alert" role="alert">{{ text }}</p>
+}
+
+@if (editing()) {
+  <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2>{{ editing() === 'new' ? 'New weekly goal' : 'Change goal' }}</h2>
+
+    <div role="group" aria-labelledby="metric-label">
+      <span class="label" id="metric-label">What do you want to count?</span>
+      <div class="metric-options">
+        @for (m of metrics; track m.value) {
+          <button type="button" class="option" [attr.aria-pressed]="metric().value === m.value" (click)="chooseMetric(m.value)">
+            <app-icon [name]="m.icon" /> {{ m.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="fields">
+      <div class="field">
+        <label for="goal-target">How much?</label>
+        <div class="with-unit">
+          <input
+            id="goal-target"
+            type="number"
+            inputmode="decimal"
+            formControlName="target"
+            [attr.min]="metric().min"
+            [attr.max]="metric().max"
+            [attr.step]="metric().step"
+            [attr.aria-invalid]="!!errors()['target']"
+            aria-describedby="goal-target-error"
+          />
+          <span>{{ metric().unit }}</span>
+        </div>
+        <span class="error" id="goal-target-error">{{ errors()['target'] }}</span>
+      </div>
+
+      <div class="field">
+        <label for="goal-type">Which workouts?</label>
+        <select id="goal-type" formControlName="type">
+          <option value="">All workouts</option>
+          @for (type of typeOptions(); track type) {
+            <option [value]="type">{{ types[type].label }}</option>
+          }
+        </select>
+        <span class="error">{{ errors()['type'] }}</span>
+      </div>
+
+      <div class="field">
+        <label for="goal-end">Until (optional)</label>
+        <input id="goal-end" type="date" formControlName="endDate" [attr.min]="today" />
+        <span class="error">{{ errors()['endDate'] }}</span>
+      </div>
+    </div>
+
+    @if (metric().value === 'Minutes') {
+      <p class="hint">Counts the minutes you log on exercises. Gym sets logged as reps have no time, so they add none.</p>
+    }
+    @if (editing() !== 'new') {
+      <p class="hint">Earlier weeks and your streak are worked out again with the changed goal.</p>
+    }
+
+    <div class="form-foot">
+      <p class="preview" aria-live="polite">{{ preview() }}</p>
+      <button type="button" class="btn" (click)="close()">Cancel</button>
+      <button type="submit" class="btn primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save goal' }}</button>
+    </div>
+  </form>
+}
+
+@if (goals.error()) {
+  <p class="alert" role="alert">Couldn't load your goals. Try reloading the page.</p>
+} @else if (goals.hasValue()) {
+  @if (noneRunning() && editing() !== 'new') {
+    <section class="card empty">
+      <span class="empty-icon" aria-hidden="true"><app-icon name="sprout" /></span>
+      <h2>Start with one small goal</h2>
+      <p>Goals start over every Monday. FitTrack fills them in from the workouts you log and keeps your streak.</p>
+      <button type="button" class="btn primary" (click)="add()">Set a goal</button>
+    </section>
+  }
+
+  @for (group of groups(); track group.title) {
+    @if (group.title) {
+      <h2 class="group-title">{{ group.title }}</h2>
+    }
+    <ul class="goals">
+      @for (goal of group.goals; track goal.id) {
+        <li class="card">
+          <app-goal-progress [goal]="goal" [history]="true" />
+          <div class="actions">
+            <button type="button" class="btn small" (click)="edit(goal)">Change</button>
+            <button type="button" class="btn small danger" (click)="remove(goal)" [disabled]="saving()">Delete</button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+} @else {
+  <p class="hint">Loading…</p>
+}

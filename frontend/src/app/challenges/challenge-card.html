@@ -1,0 +1,164 @@
+<section class="card challenge" [class.picking]="picking()" aria-labelledby="challenge-title">
+  @if (state.error()) {
+    <h2 id="challenge-title">Monthly challenge</h2>
+    <p class="alert">Couldn't load your challenge.</p>
+  } @else if (state.value(); as s) {
+    @if (picking()) {
+      <!-- Pick (or pick again) -->
+      <div class="head pick-head">
+        <div>
+          <span class="chip">
+            <app-icon name="calendar" /> {{ month() }} challenge
+            <span class="chip-days">· {{ daysLeft() === 1 ? 'last day' : daysLeft() + ' days left' }}</span>
+          </span>
+          <h2 id="challenge-title">{{ s.current ? 'Pick again' : 'What will you go for this month?' }}</h2>
+        </div>
+        @if (s.current) {
+          <button type="button" class="btn small" (click)="cancel()" [disabled]="saving()">Cancel</button>
+        } @else {
+          <span class="target" aria-hidden="true"><app-icon name="target" /></span>
+        }
+      </div>
+      <p class="muted intro">
+        @if (s.canChange) {
+          Pick one to aim for. You can change it until {{ date(s.canChangeUntil) }}.
+        } @else {
+          Pick one to aim for. It's set for the rest of {{ month() }} once picked.
+        }
+      </p>
+
+      <ul class="options">
+        @for (o of allOptions() ? s.suggestions : s.suggestions.slice(0, firstOptions); track o.metric; let i = $index) {
+          <li [style.--i]="i" [attr.data-metric]="o.metric">
+            <button
+              type="button"
+              class="option"
+              [class.current]="s.current?.metric === o.metric && s.current?.target === o.target"
+              (click)="pick(o.metric, o.target)"
+              [disabled]="saving()"
+            >
+              <span class="option-icon" aria-hidden="true"><app-icon [name]="icon(o.metric)" /></span>
+              <span class="option-text">
+                <span class="option-verb">{{ info[o.metric].verb }}</span>
+                <strong>{{ amountOf(o.metric, o.target) }}</strong>
+                <span class="option-basis">
+                  <app-icon [name]="o.basis === 'YourMonths' ? 'flame' : 'sprout'" />
+                  {{ o.basis === 'YourMonths' ? 'A step up from your recent pace' : 'A good start' }}
+                </span>
+              </span>
+              <span class="option-go" aria-hidden="true">→</span>
+            </button>
+          </li>
+        }
+      </ul>
+
+      @if (custom(); as c) {
+        <form class="custom" (submit)="$event.preventDefault(); saveCustom()" novalidate>
+          <div class="field">
+            <label for="challenge-metric">Count</label>
+            <select id="challenge-metric" (change)="setCustomMetric($any($event.target).value)">
+              @for (m of metrics; track m) {
+                <option [value]="m" [selected]="m === c.metric">{{ info[m].verb }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="challenge-target">How much <span class="unit">({{ info[c.metric].inputUnit() }})</span></label>
+            <input
+              id="challenge-target"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              [step]="info[c.metric].step"
+              [value]="c.value ?? ''"
+              (input)="setCustomValue($any($event.target).value)"
+            />
+          </div>
+          <button type="submit" class="btn primary" [disabled]="saving()">Go for it</button>
+        </form>
+      } @else {
+        <div class="more-options">
+          @if (!allOptions() && s.suggestions.length > firstOptions) {
+            <button type="button" class="pill more" (click)="allOptions.set(true)"><app-icon name="sparkle" /> More options</button>
+          }
+          <button type="button" class="pill own" (click)="openCustom()"><app-icon name="pencil" /> Set your own</button>
+        </div>
+      }
+
+      @if (s.current && s.canChange) {
+        <button type="button" class="link danger" (click)="remove()" [disabled]="saving()">Remove this month's challenge</button>
+      }
+    } @else if (s.current; as c) {
+      <!-- Following it -->
+      @let p = pace()!;
+      <div class="head">
+        <div>
+          <span class="eyebrow">{{ month() }} challenge</span>
+          <h2 id="challenge-title">
+            <app-icon [name]="icon(c.metric)" />
+            {{ info[c.metric].verb }}: {{ amount(c) }}
+          </h2>
+        </div>
+        @if (s.canChange) {
+          <button type="button" class="btn small" (click)="startChanging()" [title]="'You can change it until ' + date(s.canChangeUntil)">
+            Change
+          </button>
+        }
+      </div>
+
+      <div class="progress">
+        <span class="bar" role="progressbar" aria-label="Challenge progress" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="p.percent">
+          <span [style.width.%]="p.percent"></span>
+        </span>
+        <p class="numbers">
+          <strong>{{ progressText(c) }}</strong>
+          <span class="muted">{{ p.percent }}%</span>
+        </p>
+      </div>
+
+      @switch (p.state) {
+        @case ('done') {
+          <p class="status done"><app-icon name="party" /> Done on {{ date(c.completedOn!) }}. Anything more is a bonus!</p>
+        }
+        @case ('ahead') {
+          <p class="status ahead">
+            On pace · {{ p.daysLeft === 0 ? 'last day' : p.daysLeft === 1 ? '1 day left' : p.daysLeft + ' days left' }}
+            @if (p.perWeek) {
+              <span class="muted">· about {{ p.perWeek }} to finish</span>
+            }
+          </p>
+        }
+        @case ('behind') {
+          <p class="status behind">
+            {{ p.behindBy }} behind pace · {{ p.daysLeft === 0 ? 'last day' : p.daysLeft === 1 ? '1 day left' : p.daysLeft + ' days left' }}
+            @if (p.perWeek) {
+              <span class="muted">· about {{ p.perWeek }} to make it</span>
+            }
+          </p>
+        }
+      }
+    }
+
+    @if (error(); as e) {
+      <p class="alert" role="alert">{{ e }}</p>
+    }
+
+    @if (showPast() && past().length) {
+      <div class="past">
+        <h3>Earlier months</h3>
+        <ul>
+          @for (c of past(); track c.month) {
+            <li [class.done]="c.completedOn" [title]="info[c.metric].verb + ': ' + amount(c) + (c.completedOn ? ' · done on ' + date(c.completedOn) : ' · ' + progressText(c))">
+              <span class="past-badge" aria-hidden="true">@if (c.completedOn) {<app-icon [name]="icon(c.metric)" />} @else {·}</span>
+              <span class="past-month">{{ pastMonth(c) }}</span>
+              <span class="visually-hidden">{{ amount(c) }}, {{ c.completedOn ? 'done' : 'not done' }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  } @else {
+    <h2 id="challenge-title">Monthly challenge</h2>
+    <p class="muted">Loading…</p>
+  }
+</section>

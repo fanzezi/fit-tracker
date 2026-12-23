@@ -1,0 +1,31 @@
+<div class="backdrop">
+  <section class="prompt card" role="dialog" aria-modal="true" aria-labelledby="mood-prompt-title">
+    <h2 id="mood-prompt-title">How are you feeling today?</h2>
+
+    <app-mood-picker [(score)]="score" [disabled]="saving()" label="Today's mood" />
+
+    @if (score() != null) {
+      <label class="note">
+        <span class="visually-hidden">Note</span>
+        <textarea
+          rows="2"
+          [maxlength]="noteMax"
+          placeholder="Anything on your mind? (optional)"
+          [ngModel]="note()"
+          (ngModelChange)="note.set($event)"
+        ></textarea>
+      </label>
+    }
+
+    @if (error()) {
+      <p class="error" role="alert">Couldn't save. Please try again.</p>
+    }
+
+    <div class="actions">
+      <button type="button" class="btn" (click)="notNow()" [disabled]="saving()">Not now</button>
+      <button type="button" class="btn primary" (click)="save()" [disabled]="score() == null || saving()">
+        {{ saving() ? 'Saving…' : 'Save' }}
+      </button>
+    </div>
+  </section>
+</div>

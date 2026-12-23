@@ -1,0 +1,201 @@
+// Full screen like the login page: the app's top bar comes after setup.
+.welcome {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem 1rem;
+}
+
+.card {
+  width: 100%;
+  max-width: 26rem;
+  padding: 1.5rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+
+.dots {
+  display: flex;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 99px;
+    background: var(--surface-3);
+    transition: width 0.2s, background 0.2s;
+
+    &.done {
+      background: var(--primary);
+    }
+
+    &.current {
+      width: 1.6rem;
+      background: var(--primary);
+    }
+  }
+}
+
+form {
+  display: grid;
+  gap: 1rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.lead {
+  margin: -0.5rem 0 0.25rem;
+  color: var(--muted);
+  font-size: 0.925rem;
+}
+
+.field {
+  margin: 0;
+}
+
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+// Like the global .field label.
+legend {
+  padding: 0;
+  margin-bottom: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.photo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.ring {
+  display: block;
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 1.85rem;
+  font-weight: 700;
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--primary);
+}
+
+.pair {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+
+  input {
+    width: 6rem;
+  }
+
+  span {
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+
+  legend {
+    grid-column: 1 / -1;
+  }
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+
+  &:has(input:checked) {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  input {
+    accent-color: var(--primary);
+    margin: 0;
+  }
+
+  span {
+    display: grid;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  strong {
+    color: var(--text);
+    font-size: 0.925rem;
+  }
+}
+
+.alert {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.link {
+  background: none;
+  border: 0;
+  padding: 0.25rem;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: var(--text);
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}

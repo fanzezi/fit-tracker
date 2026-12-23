@@ -1,0 +1,87 @@
+<ol class="items">
+  @for (item of items().controls; track item; let i = $index, first = $first, last = $last) {
+    <li class="card item" [formGroup]="item">
+      <div class="item-head">
+        <span class="item-number">{{ i + 1 }}</span>
+        <div class="field grow">
+          <label [for]="'item-' + i + '-name'" class="visually-hidden">Exercise {{ i + 1 }} name</label>
+          <input
+            [id]="'item-' + i + '-name'"
+            formControlName="name"
+            [placeholder]="typeInfo().exercisePlaceholder"
+            autocomplete="off"
+            role="combobox"
+            aria-autocomplete="list"
+            [attr.aria-expanded]="expanded(i)"
+            [attr.aria-controls]="listId(i)"
+            [attr.aria-activedescendant]="expanded(i) && active() >= 0 ? optionId(i, active()) : null"
+            (focus)="openSuggestions(i)"
+            (input)="onType(i, $event)"
+            (keydown)="onKey(i, $event)"
+            (blur)="closeSuggestions()"
+          />
+          @if (expanded(i)) {
+            <ul class="suggestions" role="listbox" [id]="listId(i)" [attr.aria-label]="'Suggestions for exercise ' + (i + 1)">
+              @for (s of suggestions(); track s.name; let o = $index) {
+                <li
+                  role="option"
+                  [id]="optionId(i, o)"
+                  [attr.aria-selected]="active() === o"
+                  [class.active]="active() === o"
+                  (pointerdown)="$event.preventDefault()"
+                  (click)="pick(i, s.name)"
+                >
+                  <span class="suggestion-name">@for (p of s.parts; track $index) {@if (p.match) {<strong>{{ p.text }}</strong>} @else {<span>{{ p.text }}</span>}}</span>
+                  @if (s.detail) {
+                    <span class="suggestion-detail">{{ s.detail }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          }
+          @if (nameError(i); as e) {
+            <span class="error">{{ e }}</span>
+          }
+        </div>
+        <div class="item-actions">
+          <button type="button" class="btn icon" [disabled]="first" (click)="moveItem(i, -1)" [attr.aria-label]="'Move exercise ' + (i + 1) + ' up'">↑</button>
+          <button type="button" class="btn icon" [disabled]="last" (click)="moveItem(i, 1)" [attr.aria-label]="'Move exercise ' + (i + 1) + ' down'">↓</button>
+          <button type="button" class="btn icon danger" (click)="removeItem(i)" [attr.aria-label]="'Remove exercise ' + (i + 1)">✕</button>
+        </div>
+      </div>
+
+      <div class="targets">
+        @for (f of typeInfo().fields; track f) {
+          @let info = fieldInfo(f);
+          <div class="field target">
+            <label [for]="'item-' + i + '-' + f">
+              {{ info.label }}
+              @if (info.unit) {
+                <span class="unit">({{ info.unit }})</span>
+              }
+            </label>
+            <input
+              type="number"
+              inputmode="decimal"
+              [id]="'item-' + i + '-' + f"
+              [formControlName]="f"
+              [min]="info.min"
+              [max]="info.max"
+              [step]="info.step"
+            />
+            @if (fieldError(i, f); as e) {
+              <span class="error">{{ e }}</span>
+            }
+          </div>
+        }
+      </div>
+      @if (itemError(i); as e) {
+        <p class="error item-error">{{ e }}</p>
+      }
+    </li>
+  }
+</ol>
+
+<button type="button" class="btn add" (click)="addItem()" [disabled]="items().length >= maxItems">
+  + Add exercise
+</button>

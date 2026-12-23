@@ -1,0 +1,178 @@
+<header class="greeting" [class.night]="night">
+  <!-- The sun by day, a moon and stars at night. Same grid as the banner art, so it sits where the art expects it. -->
+  <div class="sky" aria-hidden="true">
+    <svg viewBox="0 0 720 260">
+      @if (night) {
+        <defs>
+          <mask id="crescent">
+            <rect width="720" height="260" fill="#fff" />
+            <circle cx="452" cy="76" r="44" fill="#000" />
+          </mask>
+        </defs>
+        <circle cx="430" cy="92" r="78" fill="#dfe6ff" opacity=".1" />
+        <circle class="moon" cx="430" cy="92" r="46" fill="#f3f1e6" mask="url(#crescent)" />
+        <g class="stars" fill="#fff">
+          <circle cx="350" cy="48" r="2.4" />
+          <circle cx="520" cy="36" r="2" style="animation-delay: 0.8s" />
+          <circle cx="498" cy="128" r="1.6" style="animation-delay: 1.6s" />
+          <circle cx="372" cy="140" r="1.8" style="animation-delay: 2.2s" />
+          <circle cx="560" cy="88" r="1.4" style="animation-delay: 1.2s" />
+        </g>
+      } @else {
+        <circle cx="430" cy="92" r="78" fill="#fbe9a6" opacity=".16" />
+        <circle cx="430" cy="92" r="50" fill="#fdf0b8" opacity=".9" />
+      }
+    </svg>
+  </div>
+  <div>
+    <p class="hello">{{ greeting() }},</p>
+    <h1>{{ firstName() }}</h1>
+    <p class="muted">Ready to move today?</p>
+  </div>
+</header>
+
+<!-- A workout started in focus mode and not finished yet -->
+@if (ongoing.value(); as live) {
+  <a class="card ongoing" [routerLink]="['/workouts', live.id, 'focus']">
+    <span class="ongoing-icon" aria-hidden="true">
+      <span class="pulse"></span>
+    </span>
+    <span class="ongoing-text">
+      <span class="eyebrow">Ongoing workout</span>
+      <span class="ongoing-name">{{ live.name }}</span>
+      <span class="muted"
+        >{{ live.exercisesStarted }} of {{ live.exerciseCount }} exercises started</span
+      >
+    </span>
+    <span class="btn primary">Continue ›</span>
+  </a>
+}
+
+<!-- Program you follow: the next day in line -->
+@if (program.value(); as prog) {
+  @if (!ongoing.value()) {
+    <section class="card up-next" aria-labelledby="up-next-title">
+      <div class="up-next-text">
+        <span class="eyebrow"
+          >{{ prog.name }} · {{ prog.completedDays }} of {{ prog.totalDays }} days done</span
+        >
+        @if (prog.nextDay; as next) {
+          <h2 id="up-next-title">Up next: {{ dayTitle(next) }}</h2>
+          <span class="muted">{{ next.items.length }} exercises</span>
+        } @else {
+          <h2 id="up-next-title">Program complete <app-icon name="party" /></h2>
+        }
+      </div>
+      @if (prog.nextDay; as next) {
+        <button
+          type="button"
+          class="btn primary"
+          (click)="startDay(next.id)"
+          [disabled]="starting()"
+        >
+          Start workout
+        </button>
+      } @else {
+        <a class="btn" routerLink="/programs">Pick a program</a>
+      }
+    </section>
+  }
+}
+
+@if (stats.error()) {
+  <p class="alert" role="alert">Couldn't load your statistics. Try reloading the page.</p>
+}
+
+@let s = stats.value();
+
+<div class="hero">
+  <!-- This week: a single meter, days trained out of 7 -->
+  <section class="card week" aria-labelledby="week-title">
+    <h2 id="week-title">This week</h2>
+    @let r = ring();
+    <div class="ring">
+      <svg
+        viewBox="0 0 200 200"
+        role="img"
+        [attr.aria-label]="r.days + ' of 7 days with a workout this week'"
+      >
+        <defs>
+          <linearGradient id="ring-gradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style="stop-color: var(--bright-from)" />
+            <stop offset="1" style="stop-color: var(--bright-to)" />
+          </linearGradient>
+        </defs>
+        <circle class="ring-track" cx="100" cy="100" r="84" />
+        @if (r.days > 0) {
+          <circle
+            class="ring-value"
+            cx="100"
+            cy="100"
+            r="84"
+            [attr.stroke-dasharray]="r.dash + ' ' + r.circumference"
+          />
+        }
+      </svg>
+      <div class="ring-center">
+        <span class="ring-label">Active days</span>
+        <span class="ring-number">{{ r.days }}</span>
+        <span class="ring-of">of 7</span>
+        <span class="ring-pill">{{ r.verdict }}</span>
+      </div>
+    </div>
+    <a class="stats-link" routerLink="/stats">All your stats ›</a>
+  </section>
+
+  <app-challenge-card />
+</div>
+
+<app-goals-card />
+
+<!-- Last workout: "what did I do last time?" -->
+<section class="card last" aria-labelledby="last-title">
+  @if (s?.lastWorkout; as last) {
+    <div class="last-head">
+      <span class="type-icon" [style.--type-color]="colors[last.type]" aria-hidden="true"
+        ><app-icon [name]="types[last.type].icon"
+      /></span>
+      <div class="last-title">
+        <span class="eyebrow">Last workout · {{ types[last.type].label }}</span>
+        <h2 id="last-title">{{ last.name }}</h2>
+      </div>
+      <span class="when">{{ ago(last.date) }} · {{ shortDay(last.date) }}</span>
+      <a class="btn small" [routerLink]="['/workouts', last.id]">View</a>
+    </div>
+    @if (lastWorkout.value(); as detail) {
+      <ul class="last-items">
+        @for (item of detail.items.slice(0, lastShown); track item.id) {
+          <li>
+            <span class="item-name">
+              {{ item.name }}
+              @if (lastRecords().get(item.name.trim().toLowerCase()); as pr) {
+                <span class="pr-chip" [title]="pr"
+                  ><app-icon name="trophy" /> PR<span class="visually-hidden"
+                    >: {{ pr }}</span
+                  ></span
+                >
+              }
+            </span>
+            <span class="item-values">{{ describe(item.actual) }}</span>
+          </li>
+        }
+      </ul>
+      @if (detail.items.length > lastShown) {
+        <a class="more-items" [routerLink]="['/workouts', last.id]"
+          >and {{ detail.items.length - lastShown }} more ›</a
+        >
+      }
+    }
+  } @else if (s) {
+    <div class="empty">
+      <h2 id="last-title">No workouts logged yet</h2>
+      <p class="muted">Log what you did, and your week, challenge and stats fill in from there.</p>
+      <a class="btn primary" routerLink="/workouts/new">Log your first workout</a>
+    </div>
+  } @else {
+    <h2 id="last-title" class="muted">Loading…</h2>
+  }
+</section>

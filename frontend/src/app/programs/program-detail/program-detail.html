@@ -1,0 +1,60 @@
+@if (program.error()) {
+  <div class="card notice">
+    <p>This program doesn't exist, or it isn't yours.</p>
+    <a class="btn" routerLink="/programs">Back to programs</a>
+  </div>
+} @else if (program.value(); as p) {
+  <div class="page-header">
+    <div>
+      <a class="back" routerLink="/programs">‹ Programs</a>
+      <h1>{{ p.name }}</h1>
+      <p class="muted summary">
+        {{ p.days.length }} training days
+        @if (restDays() > 0) {
+          · {{ restDays() }} rest days
+        }
+        · {{ p.builtIn ? 'Built-in' : 'Imported' }}
+        @if (p.isActive) {
+          · <strong class="following">{{ p.completedDays }} of {{ p.days.length }} done</strong>
+        }
+      </p>
+    </div>
+    <button type="button" class="btn" [class.primary]="!p.isActive" (click)="start()" [disabled]="busy()">
+      {{ p.isActive ? 'Start over' : 'Start program' }}
+    </button>
+  </div>
+
+  <ol class="days">
+    @for (row of rows(); track row.day.id) {
+      @if (row.restBefore) {
+        <li class="rest" aria-label="Rest">
+          <app-icon name="moon" /> Rest · {{ row.restBefore }}
+        </li>
+      }
+      <li class="card day" [class.done]="row.day.done" [class.next]="row.isNext">
+        <details [open]="row.isNext">
+          <summary>
+            <span class="day-badge" aria-hidden="true">{{ row.day.done ? '✓' : row.day.dayNumber }}</span>
+            <span class="day-title">
+              {{ dayTitle(row.day) }}
+              <span class="muted count">{{ row.day.items.length }} exercises</span>
+            </span>
+            @if (row.isNext) {
+              <span class="next-badge">Up next</span>
+            } @else if (row.day.done) {
+              <span class="done-badge">Done</span>
+            }
+          </summary>
+          <div class="day-body">
+            <app-program-day [items]="row.day.items" />
+            @if (row.isNext) {
+              <button type="button" class="btn primary start" (click)="logDay(row.day.id)" [disabled]="busy()">Start workout</button>
+            }
+          </div>
+        </details>
+      </li>
+    }
+  </ol>
+} @else {
+  <p class="muted">Loading…</p>
+}

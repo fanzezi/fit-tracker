@@ -1,0 +1,78 @@
+<dialog #dialog class="done" aria-labelledby="done-title" (close)="finish()" (click)="closeOnBackdrop($event)">
+  @if (workout(); as w) {
+    <div class="cheer" [class.settled]="phase() === 'progress'">
+      <div class="badge" aria-hidden="true">
+        <span class="burst">
+          @for (c of confetti; track $index) {
+            <span
+              class="piece"
+              [class.round]="c.round"
+              [attr.data-color]="c.color"
+              [style.--angle.deg]="c.angle"
+              [style.--distance.rem]="c.distance"
+              [style.--delay.ms]="c.delay"
+            ></span>
+          }
+        </span>
+        <svg class="check" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="23" />
+          <path d="M15 27.5 22.5 35 37.5 19" />
+        </svg>
+      </div>
+      <h2 id="done-title">Good job!</h2>
+      <p class="sub">{{ w.name }} is done.</p>
+    </div>
+
+    @if (phase() === 'progress') {
+      <div class="progress" aria-live="polite">
+        @if (w.records.length) {
+          <section class="block records">
+            <h3><app-icon name="trophy" /> {{ w.records.length === 1 ? 'New personal record!' : w.records.length + ' new personal records!' }}</h3>
+            <ul>
+              @for (r of w.records; track $index) {
+                <li><strong>{{ r.exercise }}</strong> · {{ describe(r) }}</li>
+              }
+            </ul>
+          </section>
+        }
+
+        @for (b of bars(); track b.key; let i = $index) {
+          <section class="block bar-block" [style.--i]="i" [class.win]="b.win">
+            <div class="bar-head">
+              <span class="bar-icon" aria-hidden="true"><app-icon [name]="b.icon" /></span>
+              <strong class="bar-title">{{ b.title }}</strong>
+              <span class="gain">{{ b.gain }}</span>
+            </div>
+            <span
+              class="bar"
+              role="progressbar"
+              [attr.aria-label]="b.title"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="b.after"
+              [attr.aria-valuetext]="b.amount"
+            >
+              <span class="was" [style.width.%]="b.before"></span>
+              <span class="now" [style.width.%]="filled() ? b.after : b.before"></span>
+            </span>
+            <p class="amount">{{ b.amount }}</p>
+            @if (b.win) {
+              <p class="win-text"><app-icon name="party" /> {{ b.win }}</p>
+            }
+          </section>
+        }
+
+        @if (nothingMoved()) {
+          <p class="keep-going">Every workout counts. Keep it up!</p>
+        }
+      </div>
+    }
+
+    <div class="actions">
+      @if (w.records.length) {
+        <a class="btn" routerLink="/records" (click)="close()">See your records</a>
+      }
+      <button type="button" class="btn primary" (click)="close()">Done</button>
+    </div>
+  }
+</dialog>

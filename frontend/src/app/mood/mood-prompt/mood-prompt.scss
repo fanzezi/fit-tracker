@@ -1,0 +1,61 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: var(--backdrop);
+  backdrop-filter: blur(6px);
+  animation: fade-in 0.15s ease-out;
+}
+
+.prompt {
+  width: 100%;
+  max-width: 26rem;
+  padding: 1.5rem;
+  box-shadow: var(--shadow-dialog);
+
+  h2 {
+    margin: 0 0 1rem;
+    font-size: 1.2rem;
+    text-align: center;
+  }
+}
+
+.note textarea {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  font: inherit;
+  resize: vertical;
+}
+
+.error {
+  margin: 0.75rem 0 0;
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}

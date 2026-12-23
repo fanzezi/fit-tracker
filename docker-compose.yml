@@ -1,0 +1,21 @@
+# Local development database only. Credentials here are for local use, never production.
+services:
+  db:
+    image: postgres:16
+    container_name: fittrack-db
+    environment:
+      POSTGRES_DB: fittrack
+      POSTGRES_USER: fittrack
+      POSTGRES_PASSWORD: fittrack_dev
+    ports:
+      - "5433:5432"   # host port 5433, since 5432 is already used on this machine
+    volumes:
+      - fittrack-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fittrack -d fittrack"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  fittrack-db-data:

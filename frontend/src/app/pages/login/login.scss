@@ -1,0 +1,126 @@
+.login {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.card {
+  width: 100%;
+  max-width: 22rem;
+  padding: 2rem 1.5rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+h1 {
+  margin: 0 0 0.25rem;
+  font-size: 2.25rem;
+  font-weight: 800;
+  // Brighter than the button gradient: as text on dark it needs more contrast.
+  background: linear-gradient(135deg, var(--bright-from), var(--bright-to));
+  background-clip: text;
+  color: transparent;
+}
+
+.tagline {
+  margin: 0 0 1.75rem;
+  color: var(--muted);
+}
+
+.message {
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+
+  &.error {
+    color: var(--danger);
+  }
+}
+
+.passkey-button {
+  width: 100%;
+  padding: 0.75rem 1rem;
+
+  svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.signup {
+  display: grid;
+  gap: 1rem;
+  text-align: left;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.switch {
+  margin: 1.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.error[role="alert"] {
+  margin: 1rem 0 0;
+}
+
+.dev-login {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px dashed var(--border);
+}
+
+.dev-badge {
+  display: inline-block;
+  margin-bottom: 0.6rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--warn-rgb) / 0.15);
+  color: var(--warn);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.dev-button {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px dashed color-mix(in srgb, var(--warn) 60%, transparent);
+  border-radius: var(--radius-pill);
+  background: rgb(var(--warn-rgb) / 0.08);
+  color: var(--warn);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    background: rgb(var(--warn-rgb) / 0.16);
+  }
+}

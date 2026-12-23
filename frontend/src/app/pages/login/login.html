@@ -1,0 +1,70 @@
+<main class="login">
+  <section class="card">
+    <h1>FitTrack</h1>
+    <p class="tagline">Your workouts and your mood, in one place.</p>
+
+    @let cfg = config();
+    @if (cfg === null) {
+      <p class="message">Checking sign-in…</p>
+    } @else if (cfg === undefined) {
+      <p class="message error">Can't reach the API. Is the backend running?</p>
+    } @else {
+      @if (!cfg.passkeysConfigured) {
+        <p class="message error">Passkeys aren't set up on the server yet. See README.md for setup steps.</p>
+      } @else if (!supported) {
+        <p class="message error">This browser doesn't support passkeys. Try a recent Chrome, Edge, Safari or Firefox.</p>
+      } @else if (mode() === 'signin') {
+        <button type="button" class="btn primary passkey-button" (click)="signIn()" [disabled]="busy()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="8" cy="8" r="4" /><path d="M2 20a6 6 0 0 1 10.5-4M15.5 13.5a2.5 2.5 0 1 1 3 2.45V21l-1.5-1-1.5 1v-5.05a2.5 2.5 0 0 1 0-2.45z" />
+          </svg>
+          {{ busy() ? 'Waiting for your passkey…' : 'Sign in with a passkey' }}
+        </button>
+        <p class="switch">
+          New to FitTrack?
+          <button type="button" class="link" (click)="switchTo('signup')">Create an account</button>
+        </p>
+      } @else {
+        <form class="signup" (submit)="signUp($event)">
+          <div class="field">
+            <label for="name">Your name</label>
+            <input
+              id="name"
+              autocomplete="name"
+              maxlength="100"
+              [value]="name()"
+              (input)="name.set($any($event.target).value)"
+            />
+          </div>
+          <button type="submit" class="btn primary passkey-button" [disabled]="busy()">
+            {{ busy() ? 'Waiting for your device…' : 'Create account with a passkey' }}
+          </button>
+          <p class="hint">
+            Your device saves a passkey and unlocks it with Face ID, fingerprint, PIN or your password manager.
+            No password to remember.
+          </p>
+        </form>
+        <p class="switch">
+          Already have an account?
+          <button type="button" class="link" (click)="switchTo('signin')">Sign in</button>
+        </p>
+      }
+
+      @if (message(); as text) {
+        <p class="message error" role="alert">{{ text }}</p>
+      }
+
+      @if (cfg.devLoginEnabled) {
+        <div class="dev-login">
+          <span class="dev-badge">Development only</span>
+          <button type="button" class="dev-button" (click)="signInAsTestUser()">
+            Continue as test user
+          </button>
+          @if (devLoginFailed()) {
+            <p class="message error">Test-user login failed. Check the API logs.</p>
+          }
+        </div>
+      }
+    }
+  </section>
+</main>

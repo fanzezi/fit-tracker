@@ -1,0 +1,115 @@
+<div class="page-header">
+  <h1>Programs</h1>
+  <label class="btn import" [class.disabled]="busy()">
+    <input type="file" accept=".csv,text/csv" (change)="import($event)" [disabled]="busy()" />
+    <app-icon name="upload" /> Import CSV
+  </label>
+</div>
+
+@if (message(); as m) {
+  <p class="notice" role="status">{{ m }}</p>
+}
+
+@if (importErrors().length) {
+  <div class="alert" role="alert">
+    <strong>That file couldn't be imported:</strong>
+    <ul>
+      @for (e of importErrors(); track e) {
+        <li>{{ e }}</li>
+      }
+    </ul>
+    <p class="hint">
+      Expected: a row "Day 1 - Legs", then one row per exercise: name, sets ("4 set" or "4 superset"),
+      reps ("10 rep" or "dropset"). "20min Cardio" with empty sets and reps is a timed exercise.
+    </p>
+  </div>
+}
+
+<!-- The program you follow -->
+@if (active.value(); as a) {
+  <section class="card following" aria-labelledby="following-title">
+    <div class="following-head">
+      <div>
+        <span class="eyebrow">You're following</span>
+        <h2 id="following-title">{{ a.name }}</h2>
+      </div>
+      <div class="following-actions">
+        <a class="btn small" [routerLink]="['/programs', a.programId]">View all days</a>
+        <button type="button" class="btn small danger" (click)="stop()" [disabled]="busy()">Stop</button>
+      </div>
+    </div>
+
+    <div class="progress" role="progressbar" aria-label="Program progress"
+         [attr.aria-valuenow]="a.completedDays" aria-valuemin="0" [attr.aria-valuemax]="a.totalDays">
+      <span class="progress-fill" [style.width.%]="progressPct()"></span>
+    </div>
+    <p class="progress-text">{{ a.completedDays }} of {{ a.totalDays }} days done</p>
+
+    @if (a.nextDay; as next) {
+      <div class="next">
+        <div class="next-head">
+          <div>
+            <span class="eyebrow">Up next</span>
+            <h3>{{ dayTitle(next) }}</h3>
+          </div>
+          <div class="next-actions">
+            <a class="btn small" routerLink="/workouts/new" [queryParams]="{ programDayId: next.id }">Log afterwards</a>
+            <button type="button" class="btn primary" (click)="startNext(next.id)" [disabled]="busy()">Start workout</button>
+          </div>
+        </div>
+        <app-program-day [items]="next.items" />
+      </div>
+    } @else {
+      <div class="finished">
+        <span class="big" aria-hidden="true"><app-icon name="party" /></span>
+        <h3>Program complete!</h3>
+        <p class="muted">Every day is logged. Pick another program below, or start this one again.</p>
+      </div>
+    }
+  </section>
+} @else if (active.hasValue() || active.error()) {
+  <section class="card empty-following">
+    <h2>Follow a program</h2>
+    <p class="muted">
+      Pick a program below and press <strong>Start</strong>. FitTrack then always shows the next day in line,
+      whenever you train. Rest days are simply the days you don't log.
+    </p>
+  </section>
+}
+
+<!-- Library -->
+<h2 class="section-title">Library</h2>
+@if (programs.isLoading() && !programs.hasValue()) {
+  <p class="muted">Loading…</p>
+} @else if (programs.error()) {
+  <p class="alert">Couldn't load programs.</p>
+} @else {
+  <ul class="library">
+    @for (p of programs.value() ?? []; track p.id) {
+      <li class="card program">
+        <a class="program-main" [routerLink]="['/programs', p.id]">
+          <span class="program-icon" aria-hidden="true"><app-icon name="clipboard" /></span>
+          <span class="program-info">
+            <span class="program-name">
+              {{ p.name }}
+              <span class="badge" [class.built-in]="p.builtIn">{{ p.builtIn ? 'Built-in' : 'Imported' }}</span>
+            </span>
+            <span class="muted">{{ p.dayCount }} days · {{ p.exerciseCount }} exercises</span>
+          </span>
+        </a>
+        <div class="program-actions">
+          @if (p.isActive) {
+            <span class="following-badge">✓ Following</span>
+          } @else {
+            <button type="button" class="btn small primary" (click)="start(p)" [disabled]="busy()"
+                    [attr.aria-label]="'Start ' + p.name">Start</button>
+          }
+          @if (!p.builtIn) {
+            <button type="button" class="btn small danger icon" (click)="remove(p)" [disabled]="busy()"
+                    [attr.aria-label]="'Delete ' + p.name">✕</button>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+}

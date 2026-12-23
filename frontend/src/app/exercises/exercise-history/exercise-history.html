@@ -1,0 +1,112 @@
+<a class="back" routerLink="/exercises">‹ All exercises</a>
+
+@if (history.error(); as err) {
+  <h1>{{ name() }}</h1>
+  <p class="alert" role="alert">
+    {{ $any(err).status === 404 ? "You haven't logged this exercise yet." : "Couldn't load this exercise. Try reloading the page." }}
+  </p>
+} @else if (history.hasValue()) {
+  @let h = history.value();
+  <header class="head">
+    <span class="type-icon" aria-hidden="true"><app-icon [name]="types[sessions()[0].type].icon" /></span>
+    <div>
+      <h1>{{ h.name }}</h1>
+      <p class="sub">
+        {{ sessions().length === 1 ? 'Logged once' : 'Logged ' + sessions().length + ' times' }}
+        @if (sessions().length > 1) {
+          · since {{ date(firstDate()!) }}
+        }
+        · last time {{ ago(lastDate()!).toLowerCase() }}
+      </p>
+    </div>
+  </header>
+
+  @if (h.records.length > 0) {
+    <section aria-labelledby="records-title">
+      <h2 id="records-title" class="visually-hidden">Personal records</h2>
+      <ul class="records">
+        @for (r of h.records; track r.kind) {
+          <li class="card">
+            <span class="label">
+              <app-icon name="trophy" /> {{ labels[r.kind] }}
+              @if (r.kind === 'OneRepMax') {
+                <span class="hint" [title]="oneRepMaxHint" aria-hidden="true">?</span>
+              }
+            </span>
+            <strong>{{ format(r.kind, r.value) }}</strong>
+            <span class="when">{{ date(r.date) }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (kind(); as k) {
+    <section class="card chart-card" aria-labelledby="chart-title">
+      <div class="chart-head">
+        <h2 id="chart-title">Progress</h2>
+        <button type="button" class="btn small" [attr.aria-pressed]="showTable()" (click)="showTable.set(!showTable())">
+          {{ showTable() ? 'Show chart' : 'Show table' }}
+        </button>
+      </div>
+      @if (kinds().length > 1) {
+        <div class="kinds" role="group" aria-label="What to show">
+          @for (choice of kinds(); track choice.kind) {
+            <button type="button" [attr.aria-pressed]="choice.kind === k" (click)="kind.set(choice.kind)">{{ choice.label }}</button>
+          }
+        </div>
+      }
+      <p class="unit">{{ unit() }}</p>
+
+      @if (showTable()) {
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th scope="col">Day</th><th scope="col">Workout</th><th scope="col" class="num">{{ labels[k] }}</th></tr>
+            </thead>
+            <tbody>
+              @for (p of points().slice().reverse(); track $index) {
+                <tr>
+                  <td>{{ date(p.date) }}</td>
+                  <td>{{ p.workoutName }}</td>
+                  <td class="num">{{ format(k, p.value) }}@if (p.record) { <app-icon name="trophy" class="pr-mark" /><span class="visually-hidden"> (record)</span> }</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-progress-chart [points]="points()" [kind]="k" />
+        @if (points().length === 1) {
+          <p class="unit">Log it again to see how it changes.</p>
+        }
+      }
+    </section>
+  }
+
+  <section class="card sessions" aria-labelledby="sessions-title">
+    <h2 id="sessions-title">Every workout</h2>
+    <ol>
+      @for (s of sessions(); track s.workoutId) {
+        <li>
+          <a class="day" [routerLink]="['/stats']" [queryParams]="{ date: s.date }" title="Show this day on the calendar">
+            <strong>{{ date(s.date) }}</strong>
+            <span>{{ ago(s.date) }}</span>
+          </a>
+          <div class="what">
+            <span class="workout">{{ s.workoutName }}</span>
+            @for (part of s.parts; track $index) {
+              <span class="values">{{ describe(part) }}</span>
+            }
+          </div>
+          @if (s.newRecords.length > 0) {
+            <span class="pr-chip" [title]="recordList(s.newRecords)"><app-icon name="trophy" /> PR<span class="visually-hidden">: {{ recordList(s.newRecords) }}</span></span>
+          }
+        </li>
+      }
+    </ol>
+  </section>
+} @else {
+  <h1>{{ name() }}</h1>
+  <p class="sub">Loading…</p>
+}

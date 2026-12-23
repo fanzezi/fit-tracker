@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>FitTrack</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0c10">
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script>
+    // Applies the saved look before anything is drawn, so the page never flashes the wrong one.
+    // Same rules as ThemeService (core/theme.service.ts), which takes over once the app runs.
+    (function () {
+      var a = {};
+      try { a = JSON.parse(localStorage.getItem('fittrack.appearance') || '{}') || {}; } catch (e) {}
+      if (!a.theme) { try { a.theme = localStorage.getItem('fittrack.theme'); } catch (e) {} }
+      var light = a.theme === 'light' || (a.theme !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches);
+      var root = document.documentElement.dataset;
+      var pick = function (value, allowed, fallback) {
+        return allowed.indexOf(value) >= 0 ? String(value).toLowerCase() : fallback;
+      };
+      root.theme = light ? 'light' : 'dark';
+      root.accent = pick(a.accent, ['Default', 'Rose', 'Green', 'Ocean', 'Violet', 'Sunset', 'Berry'], 'default');
+      root.background = pick(a.background, ['Decorated', 'Plain', 'Aurora', 'Dots', 'Grid', 'Ripples'], 'decorated');
+      root.textSize = pick(a.textSize, ['Small', 'Medium', 'Large'], 'medium');
+      root.corners = pick(a.corners, ['Rounded', 'Soft', 'Square'], 'rounded');
+      root.motion = a.reduceMotion === true ? 'reduced' : 'full';
+    })();
+  </script>
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>

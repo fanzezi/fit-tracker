@@ -1,0 +1,157 @@
+h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.optional {
+  font-weight: 400;
+}
+
+.editor,
+.overview {
+  padding: 1.1rem;
+  margin-bottom: 1rem;
+}
+
+.editor-head,
+.overview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+
+.date-field input {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  font: inherit;
+  color: var(--muted);
+}
+
+.note {
+  margin-top: 1rem;
+
+  textarea {
+    resize: vertical;
+  }
+
+  .counter {
+    align-self: flex-end;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+}
+
+.alert {
+  margin: 0.75rem 0 0;
+}
+
+.editor-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.saved {
+  color: var(--good);
+  font-weight: 500;
+}
+
+.average {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.strip {
+  display: grid;
+  grid-template-columns: repeat(30, 1fr);
+  gap: 3px;
+}
+
+.cell {
+  aspect-ratio: 1 / 2.2;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--mark-edge);
+  cursor: pointer;
+
+  &.empty {
+    background: var(--background);
+    box-shadow: none;
+    outline: 1px dashed var(--border);
+    outline-offset: -1px;
+  }
+
+  &.current {
+    box-shadow: 0 0 0 2px var(--text);
+  }
+}
+
+.empty {
+  text-align: center;
+}
+
+.entries {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.7rem 0.8rem;
+}
+
+.entry-emoji {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  font-size: 1.4rem;
+}
+
+.entry-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.entry-date {
+  font-weight: 600;
+}
+
+.entry-note {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.entry-actions {
+  display: flex;
+  gap: 0.15rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

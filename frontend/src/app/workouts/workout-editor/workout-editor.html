@@ -1,0 +1,114 @@
+<div class="page-header">
+  <h1>{{ isNew() ? 'Log workout' : 'Edit workout' }}</h1>
+  <a class="btn" routerLink="/dashboard">Cancel</a>
+</div>
+
+@if (notFound()) {
+  <div class="card notice">
+    <p>This workout doesn't exist, or it isn't yours.</p>
+    <a class="btn" routerLink="/dashboard">Back to home</a>
+  </div>
+} @else {
+  <form class="editor-page" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (programDay(); as pd) {
+      <section class="card plan" aria-labelledby="plan-title">
+        <div class="plan-head">
+          <div>
+            <span class="eyebrow">{{ pd.programName }} · day {{ pd.day.position + 1 }} of {{ pd.totalDays }}</span>
+            <h2 id="plan-title">{{ dayTitle(pd.day) }}</h2>
+          </div>
+          <button type="button" class="btn small" (click)="unlinkProgramDay()">Not a program day</button>
+        </div>
+        <app-program-day [items]="pd.day.items" />
+        <p class="plan-hint">
+          The plan is copied below. Change it to what you actually did; saving completes this day.
+        </p>
+      </section>
+    }
+    @if (serverErrors()['programDayId']; as e) {
+      <p class="alert" role="alert">{{ e }}</p>
+    }
+
+    <section class="card section">
+      <div class="row">
+        <div class="field">
+          <label for="date">Day</label>
+          <input id="date" type="date" formControlName="date" [max]="today" />
+          @if (fieldError('date'); as e) {
+            <span class="error">{{ e }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="routine">From routine <span class="optional">(optional)</span></label>
+          <select
+            id="routine"
+            (change)="startFromRoutine($any($event.target).value || null)"
+            [disabled]="loading()"
+          >
+            <option value="" [selected]="!form.controls.routineId.value">— None —</option>
+            @for (r of routines.value() ?? []; track r.id) {
+              <option [value]="r.id" [selected]="r.id === form.controls.routineId.value">{{ r.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="name">Name</label>
+        <input id="name" formControlName="name" placeholder="e.g. Push day" autocomplete="off" />
+        @if (fieldError('name'); as e) {
+          <span class="error">{{ e }}</span>
+        }
+      </div>
+
+      <fieldset class="types">
+        <legend>Type</legend>
+        <div class="type-options">
+          @for (t of typeList; track t.value) {
+            <label class="type-option" [class.selected]="type() === t.value">
+              <input type="radio" formControlName="type" [value]="t.value" />
+              <span class="type-icon" aria-hidden="true"><app-icon [name]="t.icon" /></span>
+              {{ t.label }}
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label for="notes">Notes <span class="optional">(optional)</span></label>
+        <textarea id="notes" formControlName="notes" rows="2" placeholder="How did it go?"></textarea>
+      </div>
+    </section>
+
+    <section class="exercises">
+      <h2>What you did <span class="count">{{ items.length }}</span></h2>
+      @if (loading()) {
+        <p class="muted">Loading…</p>
+      } @else {
+        <app-exercise-list
+          [items]="items"
+          [type]="type()"
+          [submitted]="submitted()"
+          [serverErrors]="serverErrors()"
+          valuesKey="actual"
+        />
+      }
+    </section>
+
+    @if (generalError(); as e) {
+      <p class="alert" role="alert">{{ e }}</p>
+    }
+
+    <div class="footer">
+      @if (!isNew()) {
+        <button type="button" class="btn danger" (click)="remove()" [disabled]="saving()">Delete workout</button>
+      }
+      <span class="spacer"></span>
+      <a class="btn" routerLink="/dashboard">Cancel</a>
+      <button type="submit" class="btn primary" [disabled]="saving() || loading()">
+        {{ saving() ? 'Saving…' : isNew() ? 'Save workout' : 'Save changes' }}
+      </button>
+    </div>
+  </form>
+}

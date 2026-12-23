@@ -1,0 +1,77 @@
+<div class="page-header">
+  <h1>Profile</h1>
+</div>
+
+@if (auth.user(); as user) {
+  <app-profile-card [user]="user" (logout)="logout()" />
+  <app-lifetime-stats />
+  <app-achievements-preview />
+  <app-measurements />
+  <app-profile-details [user]="user" />
+}
+
+<app-appearance-card />
+
+<section class="card passkeys">
+  <div class="section-head">
+    <div>
+      <h2>Passkeys</h2>
+      <p class="muted">
+        A passkey signs you in with Face ID, fingerprint, PIN or your password manager. Add one on each device you use,
+        or use a synced one, so you can always get in.
+      </p>
+    </div>
+    @if (supported) {
+      <button type="button" class="btn primary" (click)="add()" [disabled]="busy()">+ Add a passkey</button>
+    }
+  </div>
+
+  @if (!supported) {
+    <p class="alert">This browser doesn't support passkeys, so you can't add one here.</p>
+  }
+  @if (message(); as text) {
+    <p class="alert" role="alert">{{ text }}</p>
+  }
+
+  @if (passkeys.error()) {
+    <p class="alert">Couldn't load your passkeys.</p>
+  } @else if (passkeys.hasValue()) {
+    @let list = passkeys.value();
+    @if (list.length === 0) {
+      <p class="empty">No passkeys yet. Add one to sign in without the test-user login.</p>
+    } @else {
+      <ul class="list">
+        @for (passkey of list; track passkey.id) {
+          <li>
+            <span class="icon-bubble" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="4" /><path d="M2 20a6 6 0 0 1 10.5-4M15.5 13.5a2.5 2.5 0 1 1 3 2.45V21l-1.5-1-1.5 1v-5.05a2.5 2.5 0 0 1 0-2.45z" /></svg>
+            </span>
+            <div class="info">
+              <strong>
+                {{ passkey.name }}
+                @if (passkey.isBackedUp) {
+                  <span class="badge">Synced</span>
+                }
+              </strong>
+              <span class="muted">
+                Added {{ passkey.createdAt | date: 'mediumDate' }}
+                · {{ passkey.lastUsedAt ? 'last used ' + (passkey.lastUsedAt | date: 'mediumDate') : 'not used yet' }}
+              </span>
+            </div>
+            <button
+              type="button"
+              class="btn danger"
+              (click)="remove(passkey)"
+              [disabled]="busy() || list.length === 1"
+              [title]="list.length === 1 ? 'Add another passkey before removing your only one' : ''"
+            >
+              Remove
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <p class="empty">Loading…</p>
+  }
+</section>

@@ -1,0 +1,35 @@
+<dialog #dialog class="tour" aria-labelledby="tour-title" aria-describedby="tour-text" (cancel)="cancel($event)">
+  @let s = step();
+  <div class="top">
+    <span class="count">{{ index() + 1 }} of {{ steps.length }}</span>
+    @if (!last()) {
+      <button type="button" class="skip" (click)="end(false)">Skip tour</button>
+    }
+  </div>
+
+  <div class="art" aria-hidden="true"><app-icon [name]="s.icon" /></div>
+  <h2 id="tour-title">{{ s.title }}</h2>
+  <p id="tour-text">{{ s.text }}</p>
+  @if (s.where; as where) {
+    <p class="where"><span>Find it:</span> {{ phone() ? where.phone : where.wide }}</p>
+  }
+
+  <ol class="dots" aria-hidden="true">
+    @for (x of steps; track $index) {
+      <li [class.done]="$index < index()" [class.current]="$index === index()"></li>
+    }
+  </ol>
+
+  <div class="actions">
+    @if (!first()) {
+      <button type="button" class="btn" (click)="back()">Back</button>
+    }
+    <span class="spacer"></span>
+    @if (last()) {
+      <button type="button" class="btn" (click)="end(false)">Done</button>
+      <button type="button" class="btn primary" (click)="end(true)">Log a workout</button>
+    } @else {
+      <button type="button" class="btn primary" (click)="next()">{{ first() ? 'Show me' : 'Next' }}</button>
+    }
+  </div>
+</dialog>

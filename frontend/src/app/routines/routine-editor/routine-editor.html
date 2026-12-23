@@ -1,0 +1,70 @@
+<div class="page-header">
+  <h1>{{ isNew() ? 'New routine' : 'Edit routine' }}</h1>
+  <a class="btn" routerLink="/routines">Cancel</a>
+</div>
+
+@if (loading()) {
+  <p class="muted">Loading…</p>
+} @else if (notFound()) {
+  <div class="card notice">
+    <p>This routine doesn't exist, or it isn't yours.</p>
+    <a class="btn" routerLink="/routines">Back to routines</a>
+  </div>
+} @else {
+  <form class="editor-page" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <section class="card section">
+      <div class="field">
+        <label for="name">Name</label>
+        <input id="name" formControlName="name" placeholder="e.g. Push day" autocomplete="off" />
+        @if (nameError(); as e) {
+          <span class="error">{{ e }}</span>
+        }
+      </div>
+
+      <fieldset class="types">
+        <legend>Type</legend>
+        <div class="type-options">
+          @for (t of typeList; track t.value) {
+            <label class="type-option" [class.selected]="type() === t.value">
+              <input type="radio" formControlName="type" [value]="t.value" />
+              <span class="type-icon" aria-hidden="true"><app-icon [name]="t.icon" /></span>
+              {{ t.label }}
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label for="notes">Notes <span class="optional">(optional)</span></label>
+        <textarea id="notes" formControlName="notes" rows="2" placeholder="Anything to remember"></textarea>
+      </div>
+    </section>
+
+    <section class="exercises">
+      <h2>Exercises <span class="count">{{ items.length }}</span></h2>
+
+      <app-exercise-list
+        [items]="items"
+        [type]="type()"
+        [submitted]="submitted()"
+        [serverErrors]="serverErrors()"
+        valuesKey="target"
+      />
+    </section>
+
+    @if (generalError(); as e) {
+      <p class="alert" role="alert">{{ e }}</p>
+    }
+
+    <div class="footer">
+      @if (!isNew()) {
+        <button type="button" class="btn danger" (click)="remove()" [disabled]="saving()">Delete routine</button>
+      }
+      <span class="spacer"></span>
+      <a class="btn" routerLink="/routines">Cancel</a>
+      <button type="submit" class="btn primary" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : isNew() ? 'Create routine' : 'Save changes' }}
+      </button>
+    </div>
+  </form>
+}

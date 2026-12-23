@@ -1,0 +1,184 @@
+@if (loadError(); as e) {
+  <div class="card notice">
+    <p>{{ e }}</p>
+    <a class="btn" routerLink="/dashboard">Back to home</a>
+  </div>
+} @else if (workout(); as w) {
+  <div class="focus">
+    <!-- One segment per exercise: done, current, still to do. Tap to jump. -->
+    <nav class="segments" aria-label="Exercises">
+      @for (x of w.entries; track x.id; let i = $index) {
+        <button
+          type="button"
+          class="segment"
+          [class.started]="x.sets.length > 0"
+          [class.done]="setsDone(x)"
+          [class.current]="i === index()"
+          [attr.aria-label]="'Exercise ' + (i + 1) + ': ' + x.name + (setsDone(x) ? ' (done)' : '')"
+          [attr.aria-current]="i === index() ? 'step' : null"
+          (click)="go(i)"
+        ></button>
+      }
+    </nav>
+
+    <div class="status">
+      <span class="workout-name">{{ w.name }}</span>
+      <span class="save-state" aria-live="polite">
+        @if (saving()) {
+          Saving…
+        } @else if (!saveError()) {
+          {{ w.inProgress ? 'In progress · saved' : 'Saved' }}
+        }
+      </span>
+    </div>
+
+    @if (saveError(); as e) {
+      <p class="alert" role="alert">{{ e }}</p>
+    }
+
+    @if (overview()) {
+      <!-- Overview: all exercises, finish or discard -->
+      <section class="card overview" aria-labelledby="overview-title">
+        <div class="overview-head">
+          <h1 id="overview-title">{{ w.inProgress ? 'Workout overview' : 'Edit workout' }}</h1>
+          <button type="button" class="btn small" (click)="overview.set(false)">Back to exercise</button>
+        </div>
+        <ol class="overview-list">
+          @for (x of w.entries; track x.id; let i = $index) {
+            <li>
+              <button type="button" class="overview-item" [class.current]="i === index()" (click)="go(i)">
+                <span class="check" [class.done]="setsDone(x)" [class.started]="x.sets.length > 0" aria-hidden="true">
+                  {{ setsDone(x) ? '✓' : i + 1 }}
+                </span>
+                <span class="overview-name">{{ x.name }}</span>
+                <span class="overview-count">
+                  {{ x.sets.length }}{{ x.plan.sets ? ' / ' + x.plan.sets : '' }} sets
+                </span>
+              </button>
+            </li>
+          }
+        </ol>
+        @if (w.inProgress && unstarted() > 0) {
+          <p class="muted small">Exercises without sets are left out when you finish.</p>
+        }
+        <div class="overview-actions">
+          <button type="button" class="btn danger" (click)="discard()" [disabled]="busy()">
+            {{ w.inProgress ? 'Discard workout' : 'Delete workout' }}
+          </button>
+        </div>
+      </section>
+    } @else if (entry(); as e) {
+      <section class="exercise" aria-labelledby="exercise-title">
+        <div class="tags">
+          <span class="eyebrow">Exercise {{ index() + 1 }} of {{ w.entries.length }}</span>
+          @if (superset(); as s) {
+            <span class="tag superset">Superset {{ s.label }}</span>
+          }
+          @if (e.dropset) {
+            <span class="tag">Drop set</span>
+          }
+          @if (timed()) {
+            <span class="tag muted-tag">Cardio</span>
+          }
+        </div>
+        <h1 id="exercise-title">{{ e.name }}</h1>
+        @if (superset(); as s) {
+          <p class="hint">Alternate with {{ s.partners.join(', ') }}, one set each.</p>
+        }
+        @if (e.dropset) {
+          <p class="hint">Go close to failure, then lower the weight and keep going. Log the reps you managed.</p>
+        }
+
+        <div class="history">
+          <div class="card history-card">
+            <span class="history-label">Last time</span>
+            @if (e.last; as l) {
+              <span class="history-value">{{ describeSet(l.set) }}</span>
+              <span class="history-date">{{ shortDate(l.date) }}</span>
+            } @else {
+              <span class="history-value muted">—</span>
+            }
+          </div>
+          <div class="card history-card">
+            <span class="history-label">Best</span>
+            @if (e.best; as b) {
+              <span class="history-value">{{ describeSet(b.set) }}</span>
+              <span class="history-date">{{ shortDate(b.date) }}</span>
+            } @else {
+              <span class="history-value muted">—</span>
+            }
+          </div>
+        </div>
+
+        <h2 class="sets-title">Today's sets</h2>
+        <ol class="sets">
+          @for (s of e.sets; track $index; let i = $index) {
+            <li class="set logged">
+              <span class="set-no" aria-hidden="true">✓</span>
+              <span class="set-text">{{ describeSet(s) }}</span>
+              <button type="button" class="btn icon small" (click)="removeSet(i)" [attr.aria-label]="'Remove set ' + (i + 1)">✕</button>
+            </li>
+          }
+
+          @if (showInput()) {
+            <li class="set current">
+              <form class="set-form" (submit)="$event.preventDefault(); logSet()" novalidate>
+                <span class="set-no" aria-hidden="true">{{ e.sets.length + 1 }}</span>
+                @if (timed()) {
+                  <label class="num">
+                    <input id="draft-minutes" type="number" inputmode="decimal" min="0.5" step="0.5"
+                           [value]="draftMinutes()" (input)="draftMinutes.set(read($event))" aria-label="Minutes" />
+                    <span>min</span>
+                  </label>
+                } @else {
+                  <label class="num">
+                    <input id="draft-reps" type="number" inputmode="numeric" min="1" step="1"
+                           [value]="draftReps()" (input)="draftReps.set(read($event))" aria-label="Reps" />
+                    <span>reps</span>
+                  </label>
+                  <label class="num">
+                    <input id="draft-kg" type="number" inputmode="decimal" min="0" step="0.5"
+                           [value]="draftKg()" (input)="draftKg.set(read($event))" [attr.aria-label]="'Weight in ' + weightUnit()" />
+                    <span>{{ weightUnit() }}</span>
+                  </label>
+                }
+                <button type="submit" class="btn primary log-set">{{ timed() ? 'Done' : 'Log set' }}</button>
+              </form>
+              @if (inputError(); as err) {
+                <span class="error" role="alert">{{ err }}</span>
+              }
+            </li>
+          }
+
+          @for (n of upcoming(); track n) {
+            <li class="set planned">
+              <span class="set-no" aria-hidden="true">{{ n }}</span>
+              <span class="set-text">{{ plannedLabel(e) }}</span>
+            </li>
+          }
+        </ol>
+
+        @if (!showInput()) {
+          <button type="button" class="btn add-set" (click)="extraSet.set(true)">+ Add set</button>
+        }
+      </section>
+    }
+
+    <!-- Bottom bar -->
+    <div class="bar">
+      <button type="button" class="btn round" (click)="previous()" [disabled]="index() === 0 && !overview()"
+              [attr.aria-label]="overview() ? 'Back to exercise' : 'Previous exercise'">‹</button>
+      <button type="button" class="btn round" [class.active]="overview()" (click)="overview.set(!overview())"
+              aria-label="Workout overview">☰</button>
+      @if (isLast() || overview()) {
+        <button type="button" class="btn primary grow" (click)="finish()" [disabled]="busy()">
+          {{ w.inProgress ? 'Finish workout' : 'Done' }}
+        </button>
+      } @else {
+        <button type="button" class="btn primary grow" (click)="next()">Next ›</button>
+      }
+    </div>
+  </div>
+} @else {
+  <p class="muted">Loading…</p>
+}

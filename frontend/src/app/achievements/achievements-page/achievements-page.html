@@ -1,0 +1,60 @@
+<div class="page-header">
+  <div>
+    <h1>Achievements</h1>
+    <p class="intro">Unlocked as you train, check in and reach your goals. Each one remembers the day you got it.</p>
+  </div>
+</div>
+
+@if (achievements.error()) {
+  <p class="alert" role="alert">Couldn't load your achievements. Try reloading the page.</p>
+} @else if (achievements.hasValue()) {
+  <section class="card summary" aria-label="Overall progress">
+    <span class="summary-medal" aria-hidden="true"><app-icon name="medal" /></span>
+    <div class="summary-text">
+      <p><strong>{{ unlockedCount() }}</strong> of {{ total() }} unlocked</p>
+      <span class="bar" role="progressbar" aria-label="Achievements unlocked" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="percent()">
+        <span [style.width.%]="percent()"></span>
+      </span>
+    </div>
+    <div class="filters" role="group" aria-label="Show">
+      @for (f of filters; track f.id) {
+        <button type="button" class="chip" [class.on]="filter() === f.id" [attr.aria-pressed]="filter() === f.id" (click)="filter.set(f.id)">
+          {{ f.label }}
+        </button>
+      }
+    </div>
+  </section>
+
+  @for (group of groups(); track trackGroup(group)) {
+    <section class="group" [attr.aria-labelledby]="'group-' + group.id">
+      <header>
+        <h2 [id]="'group-' + group.id">{{ group.id }}</h2>
+        <span class="muted">{{ group.unlocked }} of {{ group.total }}</span>
+        <p class="hint">{{ group.hint }}</p>
+      </header>
+      <ul class="grid">
+        @for (a of group.items; track trackItem(a)) {
+          <li class="achievement" [class.unlocked]="a.achievedOn" [class.fresh]="a.isNew">
+            <span class="medal" aria-hidden="true"><app-icon [name]="icon(a)" /></span>
+            <div class="body">
+              <h3>{{ title(a) }}@if (a.isNew) {<span class="new">New</span>}</h3>
+              <p class="description">{{ description(a) }}</p>
+              @if (a.achievedOn; as on) {
+                <p class="when">Unlocked {{ date(on) }}</p>
+              } @else {
+                <span class="bar" role="progressbar" [attr.aria-label]="title(a)" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="percentOf(a)">
+                  <span [style.width.%]="percentOf(a)"></span>
+                </span>
+                <p class="when">{{ progress(a) }}</p>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    <p class="empty">{{ filter() === 'unlocked' ? 'Nothing unlocked yet. Log a workout to get your first.' : 'You have unlocked them all!' }}</p>
+  }
+} @else {
+  <p class="empty">Loading…</p>
+}

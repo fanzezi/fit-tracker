@@ -1,0 +1,136 @@
+.muted {
+  color: var(--muted);
+}
+
+.notice {
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.page-header {
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.back {
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.summary {
+  margin: 0.25rem 0 0;
+}
+
+.following {
+  color: var(--good);
+}
+
+.days {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rest {
+  padding: 0.15rem 1rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.day {
+  box-shadow: none;
+
+  &.next {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 1px var(--primary), var(--accent-glow);
+  }
+
+  &.done {
+    opacity: 0.75;
+  }
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+    border-radius: var(--radius);
+  }
+}
+
+.day-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 0.85rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+
+  .done & {
+    background: rgb(var(--good-rgb) / 0.15);
+    color: var(--good);
+  }
+
+  .next & {
+    background: var(--accent-gradient);
+    color: var(--on-accent);
+  }
+}
+
+.day-title {
+  display: grid;
+  flex: 1;
+  font-weight: 700;
+}
+
+.count {
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.next-badge,
+.done-badge {
+  padding: 0.1rem 0.6rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.next-badge {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.done-badge {
+  background: rgb(var(--good-rgb) / 0.12);
+  color: var(--good);
+}
+
+.day-body {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0 1rem 1rem;
+}
+
+.start {
+  justify-self: end;
+}
