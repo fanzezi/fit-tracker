@@ -79,6 +79,16 @@ as "Test User" without a passkey. You can add a passkey to the test user on the 
 
 ## Running it
 
+The first time, copy `.env.example` to `.env` and set `FITTRACK_DB_PASSWORD` to a password of your own.
+Docker, the API and the tests all read it from there. Git ignores `.env`, so it never reaches GitHub.
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Docker only uses the password when it first creates the database. To change it later, also run
+`ALTER USER fittrack PASSWORD '...'` in the database (see Useful commands).
+
 Three terminals, from the project root:
 
 ```powershell
@@ -127,6 +137,8 @@ and an ordered list of exercises. What an exercise's *target* holds depends on t
   `frontend/src/app/routines/routine.models.ts`. Change both together.
 - **Backend tests** use a separate `fittrack_test` database in the same Docker container,
   so Docker must be running for `dotnet test`.
+- **On GitHub**, `.github/workflows/tests.yml` runs the backend tests, the frontend tests and the
+  frontend build on every pull request, and on `main` after a merge.
 
 ## Mood tracker
 
