@@ -1,4 +1,4 @@
-/** Mirrors backend/FitTrack.Api/Programs/ProgramDtos.cs */
+/** Mirrors backend/internal/api/programs.go */
 
 export interface ProgramSummary {
   id: string;

@@ -3,7 +3,7 @@ import { distanceIn, distanceUnit, formatDistance, roundTo } from '../shared/uni
 import { RoutineType } from '../routines/routine.models';
 import { formatNumber } from '../shared/format';
 
-/** Mirrors backend/FitTrack.Api/Goals. Weekly goals: they start over every Monday. */
+/** Mirrors backend/internal/fit/goals.go. Weekly goals: they start over every Monday. */
 export type GoalMetric = 'Days' | 'Workouts' | 'DistanceKm' | 'Minutes';
 
 export interface GoalWeek {

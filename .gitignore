@@ -1,8 +1,5 @@
-# .NET
-bin/
-obj/
-*.user
-.vs/
+# Go
+*.exe
 
 # Node / Angular (frontend has its own .gitignore too)
 node_modules/

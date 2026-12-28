@@ -1,4 +1,4 @@
-/** Mirrors backend/FitTrack.Api/Mood/MoodEndpoints.cs */
+/** Mirrors backend/internal/fit/models.go */
 export interface MoodEntry {
   /** Local calendar day, "YYYY-MM-DD". */
   date: string;

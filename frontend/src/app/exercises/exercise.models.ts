@@ -3,7 +3,7 @@ import { RoutineType, Target } from '../routines/routine.models';
 import { describeValues } from '../shared/format';
 import { SetLog, describeSet } from '../workouts/workout.models';
 
-/** Mirrors backend/FitTrack.Api/Exercises/ExerciseHistory.cs */
+/** Mirrors backend/internal/fit/exercises.go */
 export interface ExerciseSummary {
   name: string;
   type: RoutineType;
