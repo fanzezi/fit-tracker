@@ -10,6 +10,8 @@ export interface ExerciseSummary {
   timesLogged: number;
   firstDate: string;
   lastDate: string;
+  /** In the latest workout with it (the heaviest set); null when that one had none. */
+  lastWeightKg: number | null;
 }
 
 export interface ExercisePart {

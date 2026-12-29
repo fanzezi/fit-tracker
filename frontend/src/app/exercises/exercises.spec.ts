@@ -31,9 +31,9 @@ describe('describePart', () => {
 
 describe('ExerciseListPage', () => {
   const list: ExerciseSummary[] = [
-    { name: 'Bench press', type: 'Gym', timesLogged: 6, firstDate: '2026-11-01', lastDate: today },
-    { name: 'Chest/Delts fly', type: 'Gym', timesLogged: 1, firstDate: today, lastDate: today },
-    { name: 'Run', type: 'Running', timesLogged: 2, firstDate: '2026-12-01', lastDate: today },
+    { name: 'Bench press', type: 'Gym', timesLogged: 6, firstDate: '2026-11-01', lastDate: today, lastWeightKg: null },
+    { name: 'Chest/Delts fly', type: 'Gym', timesLogged: 1, firstDate: today, lastDate: today, lastWeightKg: null },
+    { name: 'Run', type: 'Running', timesLogged: 2, firstDate: '2026-12-01', lastDate: today, lastWeightKg: null },
   ];
 
   async function render() {

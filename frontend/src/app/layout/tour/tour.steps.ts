@@ -17,8 +17,8 @@ export const TOUR_STEPS: TourStep[] = [
   {
     icon: 'plus',
     title: 'Log a workout',
-    text: "Write down what you did: sets, reps and weight at the gym, distance and time for a run, or a yoga session. Pick a routine and it's filled in for you.",
-    where: { wide: '“+ Log workout”, top right', phone: 'the + button at the bottom' },
+    text: "Start your program's next day or a routine, or write down a workout you already did: sets, reps and weight at the gym, distance and time for a run, or a yoga session.",
+    where: { wide: '“+ Workout”, top right', phone: 'the + button at the bottom' },
   },
   {
     icon: 'target',

@@ -10,10 +10,10 @@ import { ExerciseSummary } from './exercise.models';
 import { suggestExercises } from './exercise-suggestions';
 
 const mine: ExerciseSummary[] = [
-  { name: 'Bench press', type: 'Gym', timesLogged: 6, firstDate: '2026-11-02', lastDate: '2026-12-17' },
-  { name: 'Incline bench press', type: 'Gym', timesLogged: 2, firstDate: '2026-11-10', lastDate: '2026-12-01' },
-  { name: 'Squat', type: 'Gym', timesLogged: 9, firstDate: '2026-11-02', lastDate: '2026-12-20' },
-  { name: 'Easy run', type: 'Running', timesLogged: 1, firstDate: '2026-12-08', lastDate: '2026-12-08' },
+  { name: 'Bench press', type: 'Gym', timesLogged: 6, firstDate: '2026-11-02', lastDate: '2026-12-17', lastWeightKg: null },
+  { name: 'Incline bench press', type: 'Gym', timesLogged: 2, firstDate: '2026-11-10', lastDate: '2026-12-01', lastWeightKg: null },
+  { name: 'Squat', type: 'Gym', timesLogged: 9, firstDate: '2026-11-02', lastDate: '2026-12-20', lastWeightKg: null },
+  { name: 'Easy run', type: 'Running', timesLogged: 1, firstDate: '2026-12-08', lastDate: '2026-12-08', lastWeightKg: null },
 ];
 const names = (list: { name: string }[]) => list.map((s) => s.name);
 

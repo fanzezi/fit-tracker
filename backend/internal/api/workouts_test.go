@@ -279,6 +279,22 @@ func TestTheBuiltInProgram(t *testing.T) {
 	b.do("DELETE", path, nil).is(http.StatusForbidden)
 }
 
+// Doing a later day first leaves the skipped one next in line.
+func TestAnotherProgramDay(t *testing.T) {
+	t.Parallel()
+	b := newUser(t, "Swapper")
+	program, first := b.follow()
+	day3 := find(t, b.get("/api/programs/"+program).list("days"), "dayNumber", 3.0)["id"]
+
+	b.add("/api/workouts", with(gymWorkout("2024-05-01"), object{"programDayId": day3}))
+	b.active().has(`[1]`, "completedDays")
+	if next := b.active().text("nextDay", "id"); next != first {
+		t.Errorf("next is %s, expected day 1", next)
+	}
+	b.logNextDay("2024-05-02")
+	b.active().has(`[2,null]`, "completedDays", "nextDay")
+}
+
 func TestFollowingAProgram(t *testing.T) {
 	t.Parallel()
 	b := newUser(t, "Follower")

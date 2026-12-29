@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { AbstractControl, FormArray, ReactiveFormsModule } from '@angular/forms';
 import { ExerciseSummary } from '../../exercises/exercise.models';
 import { ExerciseNames, suggestExercises } from '../../exercises/exercise-suggestions';
@@ -115,7 +115,15 @@ export class ExerciseList {
     if (first) document.getElementById(`item-${row}-${first}`)?.focus();
   }
 
+  private readonly changes = inject(ChangeDetectorRef);
+
   constructor() {
+    // The FormArray stays the same object when the parent swaps the rows, so Angular doesn't notice: redraw.
+    effect((onCleanup) => {
+      const redraw = this.items().valueChanges.subscribe(() => this.changes.markForCheck());
+      onCleanup(() => redraw.unsubscribe());
+    });
+
     // Type-dependent rules (required fields) must be re-checked when the type changes.
     effect(() => {
       this.type();
@@ -131,6 +139,7 @@ export class ExerciseList {
   protected removeItem(index: number): void {
     this.closeSuggestions();
     this.items().removeAt(index);
+    this.items().markAsDirty(); // Angular only does this for typing
   }
 
   protected moveItem(index: number, delta: -1 | 1): void {
@@ -141,6 +150,7 @@ export class ExerciseList {
     const control = items.at(index);
     items.removeAt(index, { emitEvent: false });
     items.insert(target, control);
+    items.markAsDirty();
   }
 
   // ---- Error messages ----

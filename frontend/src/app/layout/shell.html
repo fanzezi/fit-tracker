@@ -20,7 +20,7 @@
   </nav>
 
   <div class="account">
-    <a class="btn primary log-btn" routerLink="/workouts/new">+ Log workout</a>
+    <a class="btn primary log-btn" routerLink="/workouts/start">+ Workout</a>
     @if (auth.user(); as user) {
       <div class="user-menu" #userMenu (keydown.escape)="closeMenu(true)">
         <button
@@ -88,7 +88,7 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11" /></svg>
     Train
   </a>
-  <a class="fab" routerLink="/workouts/new" aria-label="Log workout">
+  <a class="fab" routerLink="/workouts/start" aria-label="Start or log a workout">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
   </a>
   <a [routerLink]="linkFor(sections[1])" [class.active]="currentSection() === sections[1]">

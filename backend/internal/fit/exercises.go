@@ -15,6 +15,8 @@ type ExerciseSummary struct {
 	TimesLogged int         `json:"timesLogged"`
 	FirstDate   Date        `json:"firstDate"`
 	LastDate    Date        `json:"lastDate"`
+	// The weight in the latest workout with it (the heaviest set); null when that one had none.
+	LastWeightKg *Num `json:"lastWeightKg"`
 }
 
 // ExercisePart is an exercise as done in one workout: one line ("4 × 8 · 60 kg") or set by set.
@@ -48,11 +50,12 @@ func ListExercises(workouts []*Workout) []ExerciseSummary {
 	for _, g := range groupBy(entries, func(d done) string { return ExerciseKey(d.entry.Name) }) {
 		latest := newestOf(g.items)
 		list = append(list, ExerciseSummary{
-			Name:        strings.TrimSpace(latest.entry.Name),
-			Type:        latest.workout.Type,
-			TimesLogged: len(groupBy(g.items, func(d done) uuid.UUID { return d.workout.ID })),
-			FirstDate:   g.items[0].workout.Date,
-			LastDate:    latest.workout.Date,
+			Name:         strings.TrimSpace(latest.entry.Name),
+			Type:         latest.workout.Type,
+			TimesLogged:  len(groupBy(g.items, func(d done) uuid.UUID { return d.workout.ID })),
+			FirstDate:    g.items[0].workout.Date,
+			LastDate:     latest.workout.Date,
+			LastWeightKg: latest.entry.Actual.WeightKg,
 		})
 	}
 	slices.SortStableFunc(list, func(a, b ExerciseSummary) int {

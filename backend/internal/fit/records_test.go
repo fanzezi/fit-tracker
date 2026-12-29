@@ -85,9 +85,9 @@ func TestListExercises(t *testing.T) {
 		workout(first, Gym, lift("bench press", 3, 10, "60")),
 		workout(first+3, Gym, lift("Bench press ", 3, 8, "65"), lift("Bench press", 3, 6, "70"), lift("Squat", 3, 5, "100")),
 		workout(first+1, Yoga, timed("Flow", "", "20")), unfinished,
-	}), `[{"name":"Bench press","type":"Gym","timesLogged":2,"firstDate":"2026-12-01","lastDate":"2026-12-04"},`+
-		`{"name":"Squat","type":"Gym","timesLogged":1,"firstDate":"2026-12-04","lastDate":"2026-12-04"},`+
-		`{"name":"Flow","type":"Yoga","timesLogged":1,"firstDate":"2026-12-02","lastDate":"2026-12-02"}]`)
+	}), `[{"name":"Bench press","type":"Gym","timesLogged":2,"firstDate":"2026-12-01","lastDate":"2026-12-04","lastWeightKg":65},`+
+		`{"name":"Squat","type":"Gym","timesLogged":1,"firstDate":"2026-12-04","lastDate":"2026-12-04","lastWeightKg":100},`+
+		`{"name":"Flow","type":"Yoga","timesLogged":1,"firstDate":"2026-12-02","lastDate":"2026-12-02","lastWeightKg":null}]`)
 }
 
 func TestExerciseHistory(t *testing.T) {

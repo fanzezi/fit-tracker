@@ -1,10 +1,11 @@
 import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ApiAppearance, DEFAULT_APPEARANCE, ThemeService } from './theme.service';
+import { ApiAppearance, Appearance, DEFAULT_APPEARANCE, ThemeService } from './theme.service';
 
 describe('ThemeService', () => {
   const root = document.documentElement;
   let deviceIsLight: boolean;
+  const browserBar = document.createElement('meta');
   let deviceChanged: (e: { matches: boolean }) => void;
 
   /** A new service, as after a page load, with a pretend device setting. */
@@ -12,7 +13,7 @@ describe('ThemeService', () => {
     TestBed.resetTestingModule();
     const fakeDocument = {
       documentElement: root,
-      querySelector: () => null,
+      querySelector: (selector: string) => (selector.includes('theme-color') ? browserBar : null),
       querySelectorAll: () => [],
       defaultView: {
         matchMedia: () => ({
@@ -67,6 +68,19 @@ describe('ThemeService', () => {
 
     service.toggle();
     expect(service.choice()).toBe('light');
+  });
+
+  it('colours the bar of the phone browser like the page, also for another accent', () => {
+    const service = start();
+    const barFor = (changes: Partial<Appearance>) => {
+      service.update(changes);
+      TestBed.tick();
+      return browserBar.getAttribute('content');
+    };
+    expect(barFor({ theme: 'light' })).toBe('#edf5ea');
+    expect(barFor({ accent: 'Violet' })).toBe('#edeaf5');
+    expect(barFor({ accent: 'Ocean' })).toBe('#eaeef5');
+    expect(barFor({ theme: 'dark' })).toBe('#0c0c10');
   });
 
   it('ignores an unknown saved value', () => {

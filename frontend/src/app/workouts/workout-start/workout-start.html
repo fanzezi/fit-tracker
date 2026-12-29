@@ -1,0 +1,141 @@
+<div class="page-header">
+  <h1>Workout</h1>
+</div>
+
+<div class="start-page">
+  @if (loading()) {
+    <p class="muted">Loading…</p>
+  } @else {
+    @if (ongoing(); as live) {
+      <section class="card next" aria-labelledby="ongoing-title">
+        <div class="next-head">
+          <div class="next-text">
+            <span class="eyebrow">Ongoing workout</span>
+            <h2 id="ongoing-title">{{ live.name }}</h2>
+            <span class="muted">{{ live.exercisesStarted }} of {{ live.exerciseCount }} exercises started</span>
+          </div>
+          <a class="btn primary" [routerLink]="['/workouts', live.id, 'focus']">Continue</a>
+        </div>
+      </section>
+    } @else if (program(); as prog) {
+      <section class="card next" aria-labelledby="next-title">
+        @if (day(); as next) {
+          @let swapped = next.id !== prog.nextDay?.id;
+          <div class="next-head">
+            <div class="next-text">
+              <span class="eyebrow">{{ swapped ? 'Your pick' : 'Up next' }} · {{ prog.name }}</span>
+              <h2 id="next-title">{{ dayTitle(next) }}</h2>
+              @if (swapped) {
+                <span class="muted">{{ dayTitle(prog.nextDay!) }} stays next in line.</span>
+              } @else {
+                <span class="muted">{{ prog.completedDays }} of {{ prog.totalDays }} days done</span>
+              }
+            </div>
+            <div class="next-actions">
+              <button type="button" class="btn primary" (click)="start({ programDayId: next.id })" [disabled]="starting()">
+                <app-icon name="play" /> Start workout
+              </button>
+              <a class="btn" routerLink="/workouts/new" [queryParams]="{ programDayId: next.id }">Log afterwards</a>
+            </div>
+          </div>
+          <details>
+            <summary>See the {{ next.items.length === 1 ? 'exercise' : next.items.length + ' exercises' }}</summary>
+            <app-program-day [items]="next.items" />
+          </details>
+          @if (openDays().length > 1) {
+            <div class="swap">
+              <label for="swap-day">Do another day</label>
+              <select id="swap-day" (change)="chosenDay.set($any($event.target).value)" [disabled]="starting()">
+                @for (d of openDays(); track d.id) {
+                  <option [value]="d.id" [selected]="d.id === next.id">
+                    {{ dayTitle(d) }}{{ d.id === prog.nextDay?.id ? ' (next)' : '' }}
+                  </option>
+                }
+              </select>
+            </div>
+          }
+        } @else {
+          <div class="next-head">
+            <div class="next-text">
+              <span class="eyebrow">{{ prog.name }}</span>
+              <h2 id="next-title">Program complete <app-icon name="party" /></h2>
+              <span class="muted">All {{ prog.totalDays }} days are done.</span>
+            </div>
+            <a class="btn" routerLink="/programs">Pick a program</a>
+          </div>
+        }
+      </section>
+    } @else if (programResource.error()) {
+      <div class="alert" role="alert">
+        Couldn't load your program.
+        <button type="button" class="btn small" (click)="programResource.reload()">Try again</button>
+      </div>
+    }
+
+    <section class="routines" aria-labelledby="routines-title">
+      <h2 id="routines-title">Your routines</h2>
+      @if (routinesResource.error()) {
+        <div class="alert" role="alert">
+          Couldn't load your routines.
+          <button type="button" class="btn small" (click)="routinesResource.reload()">Try again</button>
+        </div>
+      } @else if (routines().length === 0) {
+        <p class="muted">
+          Save a workout you do often and start it from here. <a routerLink="/routines/new">Create a routine</a>
+        </p>
+      } @else {
+        <ul class="list">
+          @for (routine of visibleRoutines(); track routine.id) {
+            <li class="card row">
+              <span class="icon" aria-hidden="true"><app-icon [name]="types[routine.type].icon" /></span>
+              <span class="info">
+                <span class="name">{{ routine.name }}</span>
+                <span class="muted">
+                  {{ types[routine.type].label }} · {{ routine.itemCount }}
+                  {{ routine.itemCount === 1 ? 'exercise' : 'exercises' }}
+                </span>
+              </span>
+              <span class="row-actions">
+                <a
+                  class="btn small"
+                  routerLink="/workouts/new"
+                  [queryParams]="{ routineId: routine.id }"
+                  [attr.aria-label]="'Log a workout from ' + routine.name"
+                  >Log</a
+                >
+                @if (canStart(routine)) {
+                  <button
+                    type="button"
+                    class="btn small primary"
+                    (click)="start({ routineId: routine.id })"
+                    [disabled]="starting()"
+                    [attr.aria-label]="'Start ' + routine.name"
+                  >
+                    <app-icon name="play" /> Start
+                  </button>
+                }
+              </span>
+            </li>
+          }
+        </ul>
+        @if (visibleRoutines().length < routines().length) {
+          <button type="button" class="btn small show-all" (click)="showAll.set(true)">
+            Show all {{ routines().length }} routines
+          </button>
+        }
+      }
+      @if (!program() && !programResource.error()) {
+        <p class="muted">Want a plan to follow? <a routerLink="/programs">Follow a program</a></p>
+      }
+    </section>
+  }
+
+  <!-- Needs nothing from the server, so it is there right away and when something above fails. -->
+  <section class="card past" aria-labelledby="past-title">
+    <div class="next-text">
+      <h2 id="past-title">Already trained?</h2>
+      <span class="muted">Write down a workout you did, today or earlier.</span>
+    </div>
+    <a class="btn" routerLink="/workouts/new"><app-icon name="pencil" /> Log a past workout</a>
+  </section>
+</div>
