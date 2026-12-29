@@ -20,6 +20,7 @@ export class LoginPage implements OnInit {
   protected readonly supported = this.auth.passkeysSupported();
   protected readonly mode = signal<'signin' | 'signup'>('signin');
   protected readonly name = signal('');
+  protected readonly inviteCode = signal('');
   protected readonly busy = signal(false);
   protected readonly message = signal<string | null>(null);
   protected readonly devLoginFailed = signal(false);
@@ -48,7 +49,13 @@ export class LoginPage implements OnInit {
       this.message.set('Enter your name first.');
       return Promise.resolve();
     }
-    return this.run(() => this.auth.signUpWithPasskey(name));
+    if (this.config()?.signUp !== 'invite') return this.run(() => this.auth.signUpWithPasskey(name));
+    const code = this.inviteCode().trim();
+    if (!code) {
+      this.message.set('Enter your invite code first.');
+      return Promise.resolve();
+    }
+    return this.run(() => this.auth.signUpWithPasskey(name, code));
   }
 
   protected async signInAsTestUser(): Promise<void> {

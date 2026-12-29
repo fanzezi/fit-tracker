@@ -33,9 +33,10 @@ Track workout routines (gym, yoga, running…) and a daily mood check-in.
 | `DATABASE_URL` | `postgres://user:password@host/fittrack` |
 | `FITTRACK_DOMAIN` | `fittrack.example.com` |
 | `FITTRACK_ORIGINS` | `https://fittrack.example.com` (more than one: separate with commas) |
+| `FITTRACK_INVITE_CODE` | What new people need to make an account: at least 16 characters. Without it nobody can join |
 | `PORT` | `8080` (the default) |
 
-**Changing the database.** Add a file to `internal/store/migrations/`, such as `0003_add_water.sql`. The API runs
+**Changing the database.** Add a file to `internal/store/migrations/`, such as `0004_add_water.sql`. The API runs
 new files in order when it starts and remembers them in `schema_migrations`. Never change a file that has already run.
 
 **Sessions.** Signing in puts a random token in an HttpOnly cookie. The database only keeps its hash
@@ -43,7 +44,7 @@ new files in order when it starts and remembers them in `schema_migrations`. Nev
 lasts 14 days, and starts again when you keep coming back.
 
 The backend used to be written in .NET. Go took over its database: the first start sees the tables are already there and
-only adds its own two.
+only adds its own tables.
 
 ## How login works: passkeys
 
@@ -62,15 +63,15 @@ public key (`passkeys` table), so a database leak gives nobody a way in.
 Under the hood (WebAuthn, using the [go-webauthn](https://github.com/go-webauthn/webauthn)
 library), every step is two calls:
 
-1. `POST …/options`: the API makes a random challenge and keeps it for 5 minutes in memory,
-   under an id in an HttpOnly cookie. Each challenge can be answered once.
+1. `POST …/options`: the API makes a random challenge and keeps it for 5 minutes in the database
+   (`passkey_requests`), under a token in an HttpOnly cookie. Each challenge can be answered once.
 2. Angular passes the options to `navigator.credentials.create()` or `.get()`
    (`frontend/src/app/core/webauthn.ts`), and sends the signed answer back. The API checks it
    against the challenge, the site's address and the stored public key, then sets the session cookie.
 
 | Endpoint | What it does |
 |---|---|
-| `POST /api/auth/passkeys/signup/options` (`{displayName}`), `POST /api/auth/passkeys/signup` | New account + its first passkey |
+| `POST /api/auth/passkeys/signup/options` (`{displayName, inviteCode}`), `POST /api/auth/passkeys/signup` | New account + its first passkey |
 | `POST /api/auth/passkeys/login/options`, `POST /api/auth/passkeys/login` | Sign in |
 | `GET /api/account/passkeys`, `POST /api/account/passkeys/options`, `POST /api/account/passkeys`, `DELETE /api/account/passkeys/{id}` | List, add and remove your passkeys |
 
@@ -118,6 +119,33 @@ cd frontend; npm start                                 # app on http://localhost
 
 Open <http://localhost:4200>. The API creates and updates the database tables when it
 starts.
+
+## Hosting: Vercel and Neon
+
+Vercel runs the frontend and the API (`vercel.json`), and Neon the database. The browser only sees one address.
+Vercel's support for Go and for two parts in one project ("Services") is still in beta.
+
+1. **Neon:** make a project in Frankfurt with Postgres 16 (the version used here) and copy its *pooled* connection string (the host has `-pooler` in it).
+2. **Vercel:** import the GitHub repository with the root folder as the project's folder, and add these environment
+   variables for *Production* only, so test deploys of branches can't reach the real data:
+
+   | Variable | Value |
+   |---|---|
+   | `DATABASE_URL` | Neon's connection string |
+   | `FITTRACK_DOMAIN` | `your-app.vercel.app` |
+   | `FITTRACK_ORIGINS` | `https://your-app.vercel.app` |
+   | `FITTRACK_INVITE_CODE` | A long random code. Send it privately to the people who may join |
+
+3. Deploy. The API makes the database tables when it starts.
+
+Choose the domain before people sign up, because their passkeys only work there. Once everyone has an account, remove
+`FITTRACK_INVITE_CODE` and deploy again: then nobody new can join, and the people who have an account keep it.
+
+Neon's free plan only goes back 6 hours, so make your own backup regularly. Use the connection string without `-pooler`:
+
+```powershell
+pg_dump "<connection string>" --format=custom --file=fittrack.backup
+```
 
 ## Useful commands
 

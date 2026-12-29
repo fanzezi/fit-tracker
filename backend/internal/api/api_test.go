@@ -86,8 +86,9 @@ func today() fit.Date { return fit.DateOf(time.Now().UTC()) }
 
 // browser sends requests and keeps cookies, like a real one.
 type browser struct {
-	t    *testing.T
-	http *http.Client
+	t       *testing.T
+	http    *http.Client
+	address string // the API it talks to
 }
 
 func newBrowser(t *testing.T) *browser {
@@ -95,7 +96,7 @@ func newBrowser(t *testing.T) *browser {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &browser{t, &http.Client{Jar: jar}}
+	return &browser{t, &http.Client{Jar: jar}, server.URL}
 }
 
 // newUser is a browser signed in to a brand-new account.
@@ -119,7 +120,7 @@ type answer struct {
 
 func (b *browser) send(method, path, contentType string, body []byte) *answer {
 	b.t.Helper()
-	request, err := http.NewRequest(method, server.URL+path, bytes.NewReader(body))
+	request, err := http.NewRequest(method, b.address+path, bytes.NewReader(body))
 	if err != nil {
 		b.t.Fatal(err)
 	}

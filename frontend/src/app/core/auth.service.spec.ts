@@ -53,6 +53,16 @@ describe('AuthService passkeys', () => {
     expect(auth.isLoggedIn()).toBe(true);
   });
 
+  it('sends the invite code along when there is one', async () => {
+    const done = auth.signUpWithPasskey('Robin', 'the-code');
+    const options = http.expectOne('/api/auth/passkeys/signup/options');
+    expect(options.request.body).toEqual({ displayName: 'Robin', inviteCode: 'the-code' });
+    options.flush({ challenge: 'xyz' });
+    await tick();
+    http.expectOne('/api/auth/passkeys/signup').flush({ id: 'u2', displayName: 'Robin' });
+    await done;
+  });
+
   it('does not sign in when the browser prompt is cancelled', async () => {
     webAuthn.get.mockRejectedValue(new DOMException('cancelled', 'NotAllowedError'));
     const done = auth.signInWithPasskey();

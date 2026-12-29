@@ -186,6 +186,76 @@ func TestEachRequestCanBeAnsweredOnlyOnce(t *testing.T) {
 	b.do("POST", signUpPath, reply).is(http.StatusBadRequest).contains("took too long")
 }
 
+func TestARequestExpires(t *testing.T) {
+	t.Parallel()
+	b := newBrowser(t)
+	options := b.do("POST", signUpPath+"/options", object{"displayName": "Slow"}).is(http.StatusOK)
+	change(t, `UPDATE passkey_requests SET "ExpiresAt" = now() - interval '1 second' WHERE "UserName" = 'Slow'`)
+	b.do("POST", signUpPath, object{"credential": newDevice(t).create(options, origin)}).is(http.StatusBadRequest).contains("took too long")
+}
+
+// startAnother starts one more copy of the API on the same database, as a host may do when it is busy.
+func startAnother(t *testing.T, settings api.Config) *httptest.Server {
+	t.Helper()
+	settings.Passkeys = api.PasskeySettings{Domain: "localhost", Name: "FitTrack", Origins: []string{origin}}
+	handler, err := api.New(opened, settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := httptest.NewServer(handler)
+	t.Cleanup(s.Close)
+	return s
+}
+
+func TestAnotherCopyOfTheAPICanAnswer(t *testing.T) {
+	t.Parallel()
+	b := newBrowser(t)
+	b.address = startAnother(t, api.Config{DevLogin: true}).URL
+	options := b.do("POST", signUpPath+"/options", object{"displayName": "Traveller"}).is(http.StatusOK)
+	b.address = startAnother(t, api.Config{DevLogin: true}).URL
+	b.do("POST", signUpPath, object{"credential": newDevice(t).create(options, origin)}).is(http.StatusOK)
+	b.get("/api/auth/me").has(`["Traveller"]`, "displayName")
+}
+
+func TestSigningUpNeedsTheInviteCode(t *testing.T) {
+	t.Parallel()
+	const code = "a-pretend-invite-code"
+	b := newBrowser(t)
+	b.address = startAnother(t, api.Config{InviteCode: code}).URL
+	b.get("/api/auth/config").has(`["invite"]`, "signUp")
+	ask := func(given string) *answer {
+		return b.do("POST", signUpPath+"/options", object{"displayName": "Guest", "inviteCode": given})
+	}
+	for _, wrong := range []string{"", "wrong", code + "x", strings.ToUpper(code)} {
+		if reply := ask(wrong).is(http.StatusForbidden).contains("invite code"); reply.Header.Get("Set-Cookie") != "" {
+			t.Errorf("%q got a request to answer", wrong)
+		}
+	}
+	options := ask(" " + code + " ").is(http.StatusOK)
+	d := newDevice(t)
+	b.do("POST", signUpPath, object{"credential": d.create(options, origin)}).is(http.StatusOK)
+
+	// A request to sign in can't be used to sign up instead, which would go around the code.
+	sneaky := newBrowser(t)
+	sneaky.address = b.address
+	login := sneaky.do("POST", loginPath+"/options", nil).is(http.StatusOK)
+	reply := object{"challenge": login.text("challenge"), "user": object{"id": d.handle}}
+	body, err := json.Marshal(reply)
+	if err != nil {
+		t.Fatal(err)
+	}
+	forged := newDevice(t).create(&answer{t: t, Body: body}, origin)
+	sneaky.do("POST", signUpPath, object{"credential": forged}).is(http.StatusBadRequest)
+
+	// No code set: nobody can join, whatever they send. People who have an account can still sign in.
+	b = newBrowser(t)
+	b.address = startAnother(t, api.Config{}).URL
+	for _, given := range []string{"", code} {
+		ask(given).is(http.StatusForbidden).contains("new accounts")
+	}
+	b.signIn(d).is(http.StatusOK)
+}
+
 func TestAddAndRemovePasskeys(t *testing.T) {
 	t.Parallel()
 	b, laptop := newUser(t, "Jo"), newDevice(t)
@@ -268,7 +338,7 @@ func TestLoggingOutEndsTheSessionOnTheServer(t *testing.T) {
 func TestDevLogin(t *testing.T) {
 	t.Parallel()
 	b := newBrowser(t)
-	b.get("/api/auth/config").has(`[true,true]`, "passkeysConfigured", "devLoginEnabled")
+	b.get("/api/auth/config").has(`[true,true,"open"]`, "passkeysConfigured", "devLoginEnabled", "signUp")
 	b.do("POST", "/api/auth/dev-login", nil).is(http.StatusNoContent)
 	// The test user can add a passkey too, with a default name.
 	options := b.do("POST", keysPath+"/options", nil).is(http.StatusOK)
@@ -290,7 +360,7 @@ func TestProductionHasNoDevLogin(t *testing.T) {
 	if w := send(none, "POST", "/api/auth/dev-login"); w.Code != http.StatusNotFound {
 		t.Errorf("dev-login gave %d", w.Code)
 	}
-	if w := send(none, "GET", "/api/auth/config"); strings.Contains(w.Body.String(), "true") {
+	if w := send(none, "GET", "/api/auth/config"); strings.Contains(w.Body.String(), "true") || !strings.Contains(w.Body.String(), `"signUp":"closed"`) {
 		t.Errorf("got %s", w.Body)
 	}
 	if w := send(none, "POST", loginPath+"/options"); w.Code != http.StatusServiceUnavailable {

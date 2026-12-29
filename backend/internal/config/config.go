@@ -4,6 +4,7 @@ package config
 import (
 	"bufio"
 	"errors"
+	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -14,6 +15,12 @@ import (
 
 // PasswordKey is the local database's password, in the environment or in the .env file (which git ignores).
 const PasswordKey = "FITTRACK_DB_PASSWORD"
+
+// InviteCodeKey is the code people need to make an account on the live site. Without it nobody can.
+const InviteCodeKey = "FITTRACK_INVITE_CODE"
+
+// inviteCodeMinLength keeps the code too long to guess.
+const inviteCodeMinLength = 16
 
 type Config struct {
 	Address     string // where the API listens
@@ -29,7 +36,7 @@ func Load(development bool) (Config, error) {
 		API: api.Config{Passkeys: api.PasskeySettings{
 			Domain: os.Getenv("FITTRACK_DOMAIN"),
 			Name:   "FitTrack",
-		}},
+		}, InviteCode: strings.TrimSpace(os.Getenv(InviteCodeKey))},
 	}
 	origins := os.Getenv("FITTRACK_ORIGINS")
 
@@ -51,6 +58,9 @@ func Load(development bool) (Config, error) {
 		if origin = strings.TrimSpace(origin); origin != "" {
 			c.API.Passkeys.Origins = append(c.API.Passkeys.Origins, origin)
 		}
+	}
+	if code := c.API.InviteCode; code != "" && len(code) < inviteCodeMinLength {
+		return Config{}, fmt.Errorf("%s must have at least %d characters, so nobody can guess it", InviteCodeKey, inviteCodeMinLength)
 	}
 	if c.DatabaseURL == "" {
 		return Config{}, errors.New("set DATABASE_URL, or start with -dev for development on this computer")

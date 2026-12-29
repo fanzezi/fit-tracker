@@ -34,7 +34,7 @@ func TestAnEmptyPasswordCountsAsMissing(t *testing.T) {
 }
 
 func TestProductionSettings(t *testing.T) {
-	for _, key := range []string{"PORT", "DATABASE_URL", "FITTRACK_DOMAIN", "FITTRACK_ORIGINS"} {
+	for _, key := range []string{"PORT", "DATABASE_URL", "FITTRACK_DOMAIN", "FITTRACK_ORIGINS", InviteCodeKey} {
 		t.Setenv(key, "")
 	}
 	if _, err := Load(false); err == nil {
@@ -45,6 +45,18 @@ func TestProductionSettings(t *testing.T) {
 	t.Setenv("FITTRACK_ORIGINS", "https://fit.example, https://www.fit.example")
 	c, err := Load(false)
 	if err != nil || c.Address != ":8080" || c.API.DevLogin || len(c.API.Passkeys.Origins) != 2 {
+		t.Errorf("got %+v, %v", c, err)
+	}
+}
+
+func TestInviteCode(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://db/fittrack")
+	t.Setenv(InviteCodeKey, "too-short")
+	if _, err := Load(false); err == nil {
+		t.Error("a short code can be guessed, so it must not be accepted")
+	}
+	t.Setenv(InviteCodeKey, " a-long-enough-code\n")
+	if c, err := Load(false); err != nil || c.API.InviteCode != "a-long-enough-code" {
 		t.Errorf("got %+v, %v", c, err)
 	}
 }

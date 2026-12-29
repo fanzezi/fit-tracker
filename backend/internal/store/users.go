@@ -143,6 +143,30 @@ func (s *Store) DeleteSession(ctx context.Context, tokenHash []byte) error {
 
 // ---- Passkeys ----
 
+// PasskeyRequest is what the server asked a browser to sign, until the browser answers.
+type PasskeyRequest struct {
+	Kind     string
+	Session  []byte // JSON of the passkey library
+	UserID   uuid.UUID
+	UserName string
+}
+
+func (s *Store) AddPasskeyRequest(ctx context.Context, tokenHash []byte, r PasskeyRequest, expires time.Time) error {
+	if _, err := s.db.Exec(ctx, `DELETE FROM passkey_requests WHERE "ExpiresAt" < now()`); err != nil {
+		return err
+	}
+	_, err := s.db.Exec(ctx, `INSERT INTO passkey_requests ("TokenHash", "Kind", "Session", "UserId", "UserName", "ExpiresAt")
+		VALUES ($1, $2, $3, $4, $5, $6)`, tokenHash, r.Kind, r.Session, r.UserID, r.UserName, expires)
+	return err
+}
+
+// TakePasskeyRequest returns the request and removes it in one step, so it can only be answered once.
+func (s *Store) TakePasskeyRequest(ctx context.Context, tokenHash []byte, kind string) (PasskeyRequest, error) {
+	return one(ctx, s, pgx.RowToStructByPos[PasskeyRequest], `DELETE FROM passkey_requests
+		WHERE "TokenHash" = $1 AND "Kind" = $2 AND "ExpiresAt" > now()
+		RETURNING "Kind", "Session", "UserId", "UserName"`, tokenHash, kind)
+}
+
 const passkeyColumns = `"Id", "UserId", "CredentialId", "PublicKey", "SignCount", "Transports", "Name", "IsBackedUp", "CreatedAt", "LastUsedAt"`
 
 func (s *Store) Passkeys(ctx context.Context, user uuid.UUID) ([]fit.Passkey, error) {

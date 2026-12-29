@@ -61,9 +61,10 @@ func (c *call) answerMe(u *fit.User, err error) error {
 // authConfig tells the website which sign-in options to show.
 func (a *API) authConfig(c *call) error {
 	return c.ok(struct {
-		PasskeysConfigured bool `json:"passkeysConfigured"`
-		DevLoginEnabled    bool `json:"devLoginEnabled"`
-	}{a.passkeys != nil, a.config.DevLogin})
+		PasskeysConfigured bool   `json:"passkeysConfigured"`
+		DevLoginEnabled    bool   `json:"devLoginEnabled"`
+		SignUp             string `json:"signUp"`
+	}{a.passkeys != nil, a.config.DevLogin, a.signUpMode()})
 }
 
 // devLogin signs in as a fixed test user without a passkey. The route only exists in development.

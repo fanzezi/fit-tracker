@@ -1,13 +1,13 @@
 package api
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/go-webauthn/webauthn/protocol"
@@ -40,49 +40,42 @@ const (
 	ceremonyLasts  = 5 * time.Minute
 )
 
-type ceremonyKind int
+type ceremonyKind string
 
 const (
-	signingUp ceremonyKind = iota
-	signingIn
-	addingPasskey
+	signingUp     ceremonyKind = "sign up"
+	signingIn     ceremonyKind = "sign in"
+	addingPasskey ceremonyKind = "add passkey"
 )
 
-// ceremony is what the server asked the browser for, kept until the browser answers.
+// ceremony is what the server asked the browser for.
 type ceremony struct {
-	kind    ceremonyKind
 	session webauthn.SessionData // holds the challenge the answer must sign
-	user    passkeyUser
-	expires time.Time
+	user    passkeyUser          // without its keys
 }
 
-// passkeys keeps each request for five minutes, in memory, under a random id that only this browser gets
-// (in a cookie). In memory is enough for one server; several would need to share it.
-type passkeys struct {
-	*webauthn.WebAuthn
-	mu      sync.Mutex
-	waiting map[string]ceremony
-}
-
-func newPasskeys(s PasskeySettings) (*passkeys, error) {
+func newPasskeys(s PasskeySettings) (*webauthn.WebAuthn, error) {
 	w, err := webauthn.New(&webauthn.Config{RPID: s.Domain, RPDisplayName: s.Name, RPOrigins: s.Origins})
 	if err != nil {
 		return nil, fmt.Errorf("passkey settings: %w", err)
 	}
-	return &passkeys{WebAuthn: w, waiting: map[string]ceremony{}}, nil
+	return w, nil
 }
 
-func (a *API) begin(c *call, kind ceremonyKind, session *webauthn.SessionData, user passkeyUser) {
-	p, id, now := a.passkeys, randomToken(), time.Now()
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	for old, w := range p.waiting {
-		if w.expires.Before(now) {
-			delete(p.waiting, old)
-		}
+// begin keeps the request for five minutes, under a random token that only this browser gets (in a cookie).
+// It is in the database, since another copy of the API may get the answer.
+func (a *API) begin(c *call, kind ceremonyKind, session *webauthn.SessionData, user passkeyUser) error {
+	data, err := json.Marshal(session)
+	if err != nil {
+		return err
 	}
-	p.waiting[id] = ceremony{kind, *session, user, now.Add(ceremonyLasts)}
-	a.setCookie(c, ceremonyCookie, id, "/api", http.SameSiteStrictMode, ceremonyLasts)
+	token := randomToken()
+	request := store.PasskeyRequest{Kind: string(kind), Session: data, UserID: user.id, UserName: user.name}
+	if err := a.store.AddPasskeyRequest(c.Context(), tokenHash(token), request, time.Now().Add(ceremonyLasts)); err != nil {
+		return err
+	}
+	a.setCookie(c, ceremonyCookie, token, "/api", http.SameSiteStrictMode, ceremonyLasts)
+	return nil
 }
 
 // take returns the waiting request of this kind. It can be answered once: taking it removes it.
@@ -94,15 +87,15 @@ func (a *API) take(c *call, kind ceremonyKind) (ceremony, error) {
 	}
 	a.setCookie(c, ceremonyCookie, "", "/api", http.SameSiteStrictMode, 0)
 
-	p := a.passkeys
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	w, ok := p.waiting[cookie.Value]
-	delete(p.waiting, cookie.Value)
-	if !ok || w.kind != kind || w.expires.Before(time.Now()) {
+	request, err := a.store.TakePasskeyRequest(c.Context(), tokenHash(cookie.Value), string(kind))
+	if errors.Is(err, store.ErrNotFound) {
 		return ceremony{}, expired
 	}
-	return w, nil
+	if err != nil {
+		return ceremony{}, err
+	}
+	asked := ceremony{user: passkeyUser{id: request.UserID, name: request.UserName}}
+	return asked, json.Unmarshal(request.Session, &asked.session)
 }
 
 func notVerified() error {
@@ -150,17 +143,48 @@ func toPasskeyResponse(p fit.Passkey) passkeyResponse {
 
 // ---- Sign up ----
 
+// signUpMode tells the website whether new people can join: "open", "invite" (with a code) or "closed".
+// Without a code only development is open, so forgetting it never lets strangers in.
+func (a *API) signUpMode() string {
+	switch {
+	case a.config.InviteCode != "":
+		return "invite"
+	case a.config.DevLogin:
+		return "open"
+	default:
+		return "closed"
+	}
+}
+
+func (a *API) mayJoin(code string) error {
+	switch a.signUpMode() {
+	case "open":
+		return nil
+	case "closed":
+		return refuse(http.StatusForbidden, "FitTrack isn't taking new accounts right now.")
+	}
+	// Comparing hashes takes equally long for every wrong code, so timing gives nothing away.
+	if subtle.ConstantTimeCompare(tokenHash(strings.TrimSpace(code)), tokenHash(a.config.InviteCode)) != 1 {
+		return refuse(http.StatusForbidden, "That invite code isn't right. Check it and try again.")
+	}
+	return nil
+}
+
 func (a *API) signUpOptions(c *call) error {
 	if err := a.needPasskeys(); err != nil {
 		return err
 	}
-	var form struct{ DisplayName string }
+	var form struct{ DisplayName, InviteCode string }
 	if err := c.read(&form); err != nil {
 		return err
 	}
 	name := strings.TrimSpace(form.DisplayName)
 	if name == "" || fit.Length(name) > fit.DisplayNameMaxLength {
 		return invalidField("displayName", fmt.Sprintf("Enter a name of 1–%d characters.", fit.DisplayNameMaxLength))
+	}
+	// Only here: the second call needs what this one leaves behind.
+	if err := a.mayJoin(form.InviteCode); err != nil {
+		return err
 	}
 	// The account is only created once the passkey is verified, with this id.
 	return a.askForNewPasskey(c, signingUp, passkeyUser{id: fit.NewID(), name: name})
@@ -214,7 +238,9 @@ func (a *API) askForNewPasskey(c *call, kind ceremonyKind, user passkeyUser) err
 	if err != nil {
 		return err
 	}
-	a.begin(c, kind, session, user)
+	if err := a.begin(c, kind, session, user); err != nil {
+		return err
+	}
 	return c.ok(options.Response)
 }
 
@@ -270,7 +296,9 @@ func (a *API) loginOptions(c *call) error {
 	if err != nil {
 		return err
 	}
-	a.begin(c, signingIn, session, passkeyUser{})
+	if err := a.begin(c, signingIn, session, passkeyUser{}); err != nil {
+		return err
+	}
 	return c.ok(options.Response)
 }
 

@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
 
 	"github.com/fanzezi/fit-tracker/backend/internal/fit"
@@ -26,12 +27,14 @@ const maxBody = 4 << 20
 type Config struct {
 	DevLogin bool // lets anyone sign in as the test user: only for development
 	Passkeys PasskeySettings
+
+	InviteCode string // what new people need to sign up; without it only development takes new accounts
 }
 
 type API struct {
 	store    *store.Store
 	config   Config
-	passkeys *passkeys
+	passkeys *webauthn.WebAuthn // nil when not set up
 }
 
 // New builds the API's handler.
