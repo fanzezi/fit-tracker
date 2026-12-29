@@ -34,7 +34,17 @@ export const DEFAULT_APPEARANCE: Appearance = {
 
 const STORAGE_KEY = 'fittrack.appearance'; // also read by the script in index.html
 const OLD_THEME_KEY = 'fittrack.theme'; // before there was more to choose than the theme
-const BROWSER_BAR: Record<Theme, string> = { light: '#edf5ea', dark: '#0c0c10' }; // --background
+/** The phone browser's own bar gets the page's --background (styles.scss). In the light theme that follows the accent. */
+const DARK_BAR = '#0c0c10';
+const LIGHT_BAR: Record<AccentColor, string> = {
+  Default: '#edf5ea',
+  Rose: '#f5eaee',
+  Green: '#edf5ea',
+  Ocean: '#eaeef5',
+  Violet: '#edeaf5',
+  Sunset: '#f5efea',
+  Berry: '#f5eaf0',
+};
 const SAVE_DELAY_MS = 400;
 
 /**
@@ -75,7 +85,8 @@ export class ThemeService {
       root['textSize'] = a.textSize.toLowerCase();
       root['corners'] = a.corners.toLowerCase();
       root['motion'] = a.reduceMotion ? 'reduced' : 'full';
-      this.document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BROWSER_BAR[this.theme()]);
+      const bar = this.theme() === 'dark' ? DARK_BAR : LIGHT_BAR[a.accent];
+      this.document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bar);
     });
   }
 
