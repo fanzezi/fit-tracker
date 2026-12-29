@@ -1,7 +1,7 @@
 import { distanceIn, distanceUnit, paceIn, weightIn, weightUnit } from '../shared/units';
 import { formatNumber } from '../shared/format';
 
-/** Mirrors backend/FitTrack.Api/Records/PersonalRecords.cs */
+/** Mirrors backend/internal/fit/records.go */
 export type RecordKind =
   | 'HeaviestWeight'
   | 'OneRepMax'

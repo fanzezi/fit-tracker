@@ -32,7 +32,7 @@ describe('LoginPage', () => {
     return { fixture, auth, el, navigate, settle };
   }
 
-  const both: AuthConfig = { passkeysConfigured: true, devLoginEnabled: true };
+  const both: AuthConfig = { passkeysConfigured: true, devLoginEnabled: true, signUp: 'open' };
 
   it('offers passkey sign-in and the test user in development', async () => {
     const { el } = await render(both);
@@ -42,7 +42,7 @@ describe('LoginPage', () => {
   });
 
   it('hides the test-user button when dev login is disabled', async () => {
-    const { el } = await render({ passkeysConfigured: true, devLoginEnabled: false });
+    const { el } = await render({ passkeysConfigured: true, devLoginEnabled: false, signUp: 'closed' });
 
     expect(el.querySelector('.dev-button')).toBeNull();
     expect(el.querySelector('.passkey-button')).not.toBeNull();
@@ -94,6 +94,37 @@ describe('LoginPage', () => {
 
     expect(auth.signUpWithPasskey).not.toHaveBeenCalled();
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('Enter your name');
+  });
+
+  it('asks for the invite code when the server needs one', async () => {
+    const { el, auth, settle } = await render({ ...both, signUp: 'invite' });
+    const type = (selector: string, text: string) => {
+      const input = el.querySelector<HTMLInputElement>(selector)!;
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+    };
+    const submit = async () => {
+      el.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+      await settle();
+    };
+
+    [...el.querySelectorAll<HTMLButtonElement>('.link')].find((b) => b.textContent?.includes('Create'))!.click();
+    await settle();
+    type('#name', 'Robin');
+    await submit();
+    expect(auth.signUpWithPasskey).not.toHaveBeenCalled();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('invite code');
+
+    type('#invite', ' the-code ');
+    await submit();
+    expect(auth.signUpWithPasskey).toHaveBeenCalledWith('Robin', 'the-code');
+  });
+
+  it('offers no new account when signing up is closed', async () => {
+    const { el } = await render({ ...both, signUp: 'closed' });
+
+    expect(el.querySelector('.passkey-button')).not.toBeNull();
+    expect(el.textContent).not.toContain('Create an account');
   });
 
   it('says so when the browser has no passkey support', async () => {

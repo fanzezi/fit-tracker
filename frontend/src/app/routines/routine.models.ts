@@ -1,6 +1,6 @@
 import { IconName } from '../shared/icon';
 import { distanceIn, distanceUnit, weightIn, weightUnit } from '../shared/units';
-/** Shapes and per-type rules for routines. Mirrors the backend's RoutineDtos.cs and RoutineValidator.cs. */
+/** Shapes and per-type rules for routines. Mirrors backend/internal/api/workouts.go and backend/internal/fit/validate.go. */
 
 export type RoutineType = 'Gym' | 'Yoga' | 'Running' | 'Other';
 

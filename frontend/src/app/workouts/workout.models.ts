@@ -2,7 +2,7 @@ import { formatWeight } from '../shared/units';
 import { NewRecord } from '../records/record.models';
 import { RoutineType, Target } from '../routines/routine.models';
 
-/** Mirrors backend/FitTrack.Api/Workouts/WorkoutDtos.cs and WorkoutStats.cs */
+/** Mirrors backend/internal/api/workouts.go and backend/internal/fit/workouts.go */
 
 export interface WorkoutSummary {
   id: string;
@@ -95,7 +95,7 @@ export const TYPE_COLORS: Record<RoutineType, string> = {
   Other: 'var(--chart-4)', // slot 4 yellow
 };
 
-// ---- Focus mode (mirrors backend/FitTrack.Api/Workouts/FocusDtos.cs) ----
+// ---- Focus mode (mirrors backend/internal/api/focus.go) ----
 
 export interface SetLog {
   reps: number | null;

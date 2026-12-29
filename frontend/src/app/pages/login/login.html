@@ -20,10 +20,12 @@
           </svg>
           {{ busy() ? 'Waiting for your passkey…' : 'Sign in with a passkey' }}
         </button>
-        <p class="switch">
-          New to FitTrack?
-          <button type="button" class="link" (click)="switchTo('signup')">Create an account</button>
-        </p>
+        @if (cfg.signUp !== 'closed') {
+          <p class="switch">
+            New to FitTrack?
+            <button type="button" class="link" (click)="switchTo('signup')">Create an account</button>
+          </p>
+        }
       } @else {
         <form class="signup" (submit)="signUp($event)">
           <div class="field">
@@ -36,6 +38,19 @@
               (input)="name.set($any($event.target).value)"
             />
           </div>
+          @if (cfg.signUp === 'invite') {
+            <div class="field">
+              <label for="invite">Invite code</label>
+              <input
+                id="invite"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+                [value]="inviteCode()"
+                (input)="inviteCode.set($any($event.target).value)"
+              />
+            </div>
+          }
           <button type="submit" class="btn primary passkey-button" [disabled]="busy()">
             {{ busy() ? 'Waiting for your device…' : 'Create account with a passkey' }}
           </button>

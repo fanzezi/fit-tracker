@@ -5,15 +5,46 @@ Track workout routines (gym, yoga, running…) and a daily mood check-in.
 | Part | Tech | Folder |
 |---|---|---|
 | Frontend | Angular 22 (signals, standalone components) | `frontend/` |
-| Backend | ASP.NET Core 10 Minimal API (C#) | `backend/FitTrack.Api/` |
-| Database | PostgreSQL 16 in Docker, Entity Framework Core | `docker-compose.yml` |
-| Login | Passkeys (WebAuthn), session cookie | `backend/FitTrack.Api/Auth/` |
+| Backend | Go, with the standard library's web server | `backend/` |
+| Database | PostgreSQL 16 in Docker, plain SQL through pgx | `docker-compose.yml` |
+| Login | Passkeys (WebAuthn), session cookie | `backend/internal/api/auth.go`, `passkeys.go` |
 
 ## Prerequisites
 
-- .NET 10 SDK (pinned in `backend/global.json`)
+- Go (the version is in `backend/go.mod`)
 - Node.js 20+ and npm (only for Angular's tooling)
 - Docker Desktop
+
+## The backend
+
+| Folder in `backend/` | What it holds |
+|---|---|
+| `main.go` | Starts everything |
+| `internal/fit/` | What FitTrack is about: workouts, goals, records… and every calculation and check. No web, no database, so it is easy to test |
+| `internal/store/` | The database: all SQL, and `migrations/` |
+| `internal/api/` | The web API: every address is listed in `api.go` |
+| `internal/config/` | Settings from environment variables |
+| `programs/` | The built-in training programs (`.csv`) |
+
+**Settings.** With `-dev` everything has a default except the database password. Without it (a deployed site):
+
+| Variable | Example |
+|---|---|
+| `DATABASE_URL` | `postgres://user:password@host/fittrack` |
+| `FITTRACK_DOMAIN` | `fittrack.example.com` |
+| `FITTRACK_ORIGINS` | `https://fittrack.example.com` (more than one: separate with commas) |
+| `FITTRACK_INVITE_CODE` | What new people need to make an account: at least 16 characters. Without it nobody can join |
+| `PORT` | `8080` (the default) |
+
+**Changing the database.** Add a file to `internal/store/migrations/`, such as `0004_add_water.sql`. The API runs
+new files in order when it starts and remembers them in `schema_migrations`. Never change a file that has already run.
+
+**Sessions.** Signing in puts a random token in an HttpOnly cookie. The database only keeps its hash
+(`login_sessions`), so logging out really ends the session, and restarting the API doesn't sign you out. A session
+lasts 14 days, and starts again when you keep coming back.
+
+The backend used to be written in .NET. Go took over its database: the first start sees the tables are already there and
+only adds its own tables.
 
 ## How login works: passkeys
 
@@ -29,37 +60,28 @@ public key (`passkeys` table), so a database leak gives nobody a way in.
 - **More devices**: open *Account* (your initial in the top bar) and choose *Add a passkey* on each
   device, or use a synced passkey. The last passkey can't be removed, so you can't lock yourself out.
 
-Under the hood (WebAuthn, using the [Fido2](https://github.com/passwordless-lib/fido2-net-lib)
+Under the hood (WebAuthn, using the [go-webauthn](https://github.com/go-webauthn/webauthn)
 library), every step is two calls:
 
-1. `POST …/options`: the API makes a random challenge and keeps it for 5 minutes in memory,
-   under an id in an HttpOnly cookie. Each challenge can be answered once.
+1. `POST …/options`: the API makes a random challenge and keeps it for 5 minutes in the database
+   (`passkey_requests`), under a token in an HttpOnly cookie. Each challenge can be answered once.
 2. Angular passes the options to `navigator.credentials.create()` or `.get()`
    (`frontend/src/app/core/webauthn.ts`), and sends the signed answer back. The API checks it
    against the challenge, the site's address and the stored public key, then sets the session cookie.
 
 | Endpoint | What it does |
 |---|---|
-| `POST /api/auth/passkeys/signup/options` (`{displayName}`), `POST /api/auth/passkeys/signup` | New account + its first passkey |
+| `POST /api/auth/passkeys/signup/options` (`{displayName, inviteCode}`), `POST /api/auth/passkeys/signup` | New account + its first passkey |
 | `POST /api/auth/passkeys/login/options`, `POST /api/auth/passkeys/login` | Sign in |
 | `GET /api/account/passkeys`, `POST /api/account/passkeys/options`, `POST /api/account/passkeys`, `DELETE /api/account/passkeys/{id}` | List, add and remove your passkeys |
 
 **Where passkeys work.** A passkey belongs to one domain, and browsers only allow them on
-`https://` or `http://localhost`. The settings are in `Authentication:Passkeys`:
+`https://` or `http://localhost`. `FITTRACK_DOMAIN` is the domain, without `https://` or a port, and
+`FITTRACK_ORIGINS` the exact address in the browser. In development they are `localhost` and
+`http://localhost:4200`. Without them the login page says passkeys aren't set up. Passkeys made on
+`localhost` only work on `localhost`.
 
-```json
-"Passkeys": {
-  "RpId": "localhost",                       // the domain, without scheme or port
-  "Origins": [ "http://localhost:4200" ]     // the exact address(es) in the browser
-}
-```
-
-Development has these in `appsettings.Development.json`. For a deployed site set them to its
-domain (for example `RpId: "fittrack.example.com"`, `Origins: ["https://fittrack.example.com"]`);
-without them the login page says passkeys aren't set up. Passkeys made on `localhost` only work on
-`localhost`.
-
-Backend tests use a pretend authenticator (`FitTrack.Api.Tests/SoftwareAuthenticator.cs`) that
+Backend tests use a pretend authenticator (`device` in `internal/api/passkeys_test.go`) that
 signs like a real device, so the whole flow is tested without a browser.
 
 In development, the Angular dev server (`localhost:4200`) passes `/api` through to the API
@@ -71,11 +93,9 @@ In development, the Angular dev server (`localhost:4200`) passes `/api` through 
 To try the app quickly, the login page also shows **Continue as test user**, which signs you in
 as "Test User" without a passkey. You can add a passkey to the test user on the Account page.
 
-- It only exists when the API runs in **Development** *and*
-  `Authentication:DevLogin:Enabled` is `true` (set in `appsettings.Development.json`).
-  In any other environment the `/api/auth/dev-login` endpoint isn't registered at all;
-  `backend/FitTrack.Api.Tests/DevLoginTests.cs` checks this.
-- To try passkeys without the shortcut, set `Enabled` to `false`.
+- It only exists when the API is started with `-dev`, and then the API only listens on this computer.
+  Without `-dev` the `/api/auth/dev-login` address doesn't exist at all;
+  `TestProductionHasNoDevLogin` in `internal/api/passkeys_test.go` checks this.
 
 ## Running it
 
@@ -93,21 +113,45 @@ Three terminals, from the project root:
 
 ```powershell
 docker compose up -d                                   # database (port 5433)
-dotnet run --project backend/FitTrack.Api              # API on http://localhost:5080
+cd backend; go run . -dev                              # API on http://localhost:5080
 cd frontend; npm start                                 # app on http://localhost:4200
 ```
 
-Open <http://localhost:4200>. The database schema is created automatically when the API
-starts in Development.
+Open <http://localhost:4200>. The API creates and updates the database tables when it
+starts.
+
+## Hosting: Vercel and Neon
+
+Vercel runs the frontend and the API (`vercel.json`), and Neon the database. The browser only sees one address.
+Vercel's support for Go and for two parts in one project ("Services") is still in beta.
+
+1. **Neon:** make a project in Frankfurt with Postgres 16 (the version used here) and copy its *pooled* connection string (the host has `-pooler` in it).
+2. **Vercel:** import the GitHub repository with the root folder as the project's folder, and add these environment
+   variables for *Production* only, so test deploys of branches can't reach the real data:
+
+   | Variable | Value |
+   |---|---|
+   | `DATABASE_URL` | Neon's connection string |
+   | `FITTRACK_DOMAIN` | `your-app.vercel.app` |
+   | `FITTRACK_ORIGINS` | `https://your-app.vercel.app` |
+   | `FITTRACK_INVITE_CODE` | A long random code. Send it privately to the people who may join |
+
+3. Deploy. The API makes the database tables when it starts.
+
+Choose the domain before people sign up, because their passkeys only work there. Once everyone has an account, remove
+`FITTRACK_INVITE_CODE` and deploy again: then nobody new can join, and the people who have an account keep it.
+
+Neon's free plan only goes back 6 hours, so make your own backup regularly. Use the connection string without `-pooler`:
+
+```powershell
+pg_dump "<connection string>" --format=custom --file=fittrack.backup
+```
 
 ## Useful commands
 
 ```powershell
-# New migration after changing the model (run in backend/)
-dotnet ef migrations add <Name> --project FitTrack.Api
-
-# Backend tests (stop the running API first: it locks the build output)
-cd backend; dotnet test
+# Backend tests
+cd backend; go test ./...
 
 # Frontend tests
 cd frontend; npx ng test --watch=false
@@ -129,14 +173,14 @@ and an ordered list of exercises. What an exercise's *target* holds depends on t
 | Other | any of the above | nothing |
 
 - **API:** `GET/POST /api/routines`, `GET/PUT/DELETE /api/routines/{id}`
-  (`backend/FitTrack.Api/Routines/`). Every query filters on the signed-in user, so
+  (`internal/api/workouts.go`). Every query filters on the signed-in user, so
   another user's routine is a plain 404.
 - **Storage:** `routines` and `routine_items` tables; each item's target is a `jsonb`
-  column (`Data/AppDbContext.cs`).
-- **Rules** live in `RoutineValidator.cs` (backend) and are mirrored in
+  column.
+- **Rules** live in `internal/fit/validate.go` (backend) and are mirrored in
   `frontend/src/app/routines/routine.models.ts`. Change both together.
 - **Backend tests** use a separate `fittrack_test` database in the same Docker container,
-  so Docker must be running for `dotnet test`.
+  so Docker must be running for `go test`. The tests empty that database when they start.
 - **On GitHub**, `.github/workflows/tests.yml` runs the backend tests, the frontend tests and the
   frontend build on every pull request, and on `main` after a merge.
 
@@ -181,7 +225,7 @@ A **routine** is a plan; a **workout** is what you actually did on a given day.
   the monthly challenge it moved, as a bar growing from before to after ("+30 min", "Goal reached this week!",
   the streak). Goals it adds nothing to are left out. Editing a workout later doesn't open it. With "Reduce
   animations" (or the device's setting) it shows everything at once. The numbers come from
-  `GET /api/workouts/{id}/impact?today=` (`Workouts/WorkoutImpact.cs`, a pure function with its own tests),
+  `GET /api/workouts/{id}/impact?today=` (`internal/fit/impact.go`, a pure function with its own tests),
   which measures the goal's week and the challenge's month with and without the workout. The mood question
   and achievement banner wait until it is closed.
 - **Navigation:** five places: Home, Train, Progress, Goals and Mood. Train, Progress and Goals are sections, listed
@@ -193,7 +237,7 @@ A **routine** is a plan; a **workout** is what you actually did on a given day.
   Progress and More (Goals, Mood, Profile).
 - **API:** `GET /api/workouts?from=&to=` (default last 30 days, max 366), `POST /api/workouts`,
   `GET/PUT/DELETE /api/workouts/{id}`, and `GET /api/stats?today=yyyy-MM-dd` (the browser's day).
-  The numbers are computed in `Workouts/WorkoutStats.cs`, a pure function with its own tests.
+  The numbers are computed in `internal/fit/workouts.go`, a pure function with its own tests.
 - Workout types use fixed chart colours (Gym blue, Yoga orange, Running aqua, Other yellow),
   always shown next to the type's icon or name.
 
@@ -209,7 +253,7 @@ A **program** is a multi-week plan of numbered days (`/programs`). You follow on
   completes the day ("Not a program day" logs it as an ordinary workout instead).
 - **Starting again** (or switching program) starts from day 1. **Stopping** or deleting a
   program keeps your logged workouts; they just stop counting towards it.
-- **Built-in programs** live in `backend/FitTrack.Api/Programs/BuiltIn/*.csv` and are added to
+- **Built-in programs** live in `backend/programs/*.csv` and are added to
   the database on startup (once per file name). "Shape & Tone" is a cleaned copy of
   `workout Shape and tone.csv`.
 - **Import CSV:** your own programs, visible only to you. The format (`,` or `;` separated):
@@ -230,7 +274,7 @@ A **program** is a multi-week plan of numbered days (`/programs`). You follow on
   - `20min …` with empty sets and reps is a timed exercise. Gym workouts accept a
     duration instead of sets and reps.
   - Without a `Program:` row the file name is used. A file with mistakes is refused, with the
-    line numbers of every problem. Parser: `Programs/ProgramCsv.cs`.
+    line numbers of every problem. Parser: `internal/fit/programcsv.go`.
 - **API:** `GET /api/programs`, `GET/DELETE /api/programs/{id}`, `POST /api/programs/import`
   (`{fileName, content}`), `POST /api/programs/{id}/start`, `GET/DELETE /api/programs/active`,
   `GET /api/programs/days/{dayId}`. A workout links a day with `programDayId`.
@@ -257,7 +301,7 @@ A **program** is a multi-week plan of numbered days (`/programs`). You follow on
   `workout_sessions.InProgress` (one per user, enforced by a unique filtered index).
 - **API:** `GET/POST /api/workouts/live` (`{programDayId}` or `{routineId}`, plus `today`;
   409 with `workoutId` if one is already in progress), `GET/PUT /api/workouts/{id}/focus`,
-  `POST /api/workouts/{id}/finish` (`{date}`). Code: `Workouts/FocusEndpoints.cs`.
+  `POST /api/workouts/{id}/finish` (`{date}`). Code: `internal/api/focus.go`.
 
 ## Goals
 
@@ -265,7 +309,7 @@ Weekly goals per user, on the *Goals* page and as a dashboard card: train a numb
 number of workouts, km or minutes, for all workouts or one type, with an optional end date.
 
 - Only the goal is stored (`goals` table). Progress comes from the logged workouts each time, so adding
-  or deleting a workout updates it. Rules: `Goals/GoalProgress.cs`, tested in `GoalProgressTests.cs`.
+  or deleting a workout updates it. Rules: `internal/fit/goals.go`, tested in `goals_test.go`.
 - Weeks run Monday to Sunday. The running week adds to a streak but can't break it. A week the goal
   covers only partly counts if it was reached and is left out if it wasn't.
 - Changing a goal re-judges its earlier weeks.
@@ -281,7 +325,7 @@ that beats one lists it on the "Good job!" screen, and the last workout gets a �
   longest time.
 - Worked out from the finished workouts each time, in the order they were done, so edits and deletes
   keep them right. Your first time doing something is not a record. Ties don't count.
-- Rules: `Records/PersonalRecords.cs`, tested in `PersonalRecordsTests.cs`. API: `GET /api/records`;
+- Rules: `internal/fit/records.go`, tested in `records_test.go`. API: `GET /api/records`;
   workout responses include the `records` that workout set.
 
 ## Exercise history
@@ -291,7 +335,7 @@ Each exercise has its own page at `/exercises/<name>`: your records, a chart ove
 estimated 1-rep max, volume, reps, distance, pace or time, whichever it has, or as a table), and every
 workout it was in, with 🏆 where you set a record.
 
-- Same matching and numbers as personal records (`Exercises/ExerciseHistory.cs`, reusing `PersonalRecords`).
+- Same matching and numbers as personal records (`internal/fit/exercises.go`).
 - API: `GET /api/exercises` and `GET /api/exercises/history?name=…` (a query parameter, since names can hold `/`).
 
 ## Profile
@@ -299,7 +343,7 @@ workout it was in, with 🏆 where you set a record.
 The *Profile* page (avatar in the top bar, or More on phones) has:
 
 - **Photo and name.** The browser crops the picture to a square and shrinks it to 256 px (JPEG) before uploading, so phone photos stay tiny. The server only accepts JPEG, PNG or WebP up to 512 KB, and checks the file really is one. Photos live in their own table (`user_photos`), and only you can load yours.
-- **Your training.** All-time totals, current and longest streak (days in a row), favourite type and exercise, plus 22 badges (workouts, streaks, distance, weight lifted, time). Each badge remembers the day you reached it. `Profile/LifetimeStats.cs` is pure and tested like the dashboard stats.
+- **Your training.** All-time totals, current and longest streak (days in a row), favourite type and exercise, plus 22 badges (workouts, streaks, distance, weight lifted, time). Each badge remembers the day you reached it. `internal/fit/lifetime.go` is pure and tested like the dashboard stats.
 - **Body.** Weight, body fat, waist, chest, hips, arm and thigh, on any day. Logging the same thing twice on one day replaces it. Each shows its latest value and change, with a chart (the exercise chart, reused).
 - **Details and units.** Height and birthday give age and BMI. You can choose kg or lb, and km/cm or miles/inches.
 - **Download.** `GET /api/profile/export` returns all your data as one JSON file.
@@ -308,9 +352,9 @@ The *Profile* page (avatar in the top bar, or More on phones) has:
 
 **Feature tour:** after the setup comes an 11-step tour of the app (`layout/tour/`): logging, focus mode, routines, programs, dashboard, goals, records and history, mood, and profile. Each step says where the feature is, with different wording for phone and desktop. It can be skipped on any step (or with Esc), and the last step offers "Log a workout". It shows once (`users.TourDoneAt`), and the daily mood question waits until it is closed.
 
-**Achievements:** 47 of them in five groups (milestones, consistency, variety, progress, wellbeing), worked out from your history by `Achievements/Achievements.cs`. It replays each metric in date order, so every achievement knows the day it was reached. Only which ones you have *seen* is stored (`achievements_seen`). After a page change, a mood check-in, or saving a goal, the app asks for new ones and shows an "Achievement unlocked" banner (not over the tour or the mood question). Closing it, or opening the Achievements page, marks them seen. The profile shows the latest four and the three closest.
+**Achievements:** 47 of them in five groups (milestones, consistency, variety, progress, wellbeing), worked out from your history by `internal/fit/achievements.go`. It replays each metric in date order, so every achievement knows the day it was reached. Only which ones you have *seen* is stored (`achievements_seen`). After a page change, a mood check-in, or saving a goal, the app asks for new ones and shows an "Achievement unlocked" banner (not over the tour or the mood question). Closing it, or opening the Achievements page, marks them seen. The profile shows the latest four and the three closest.
 
-**Monthly challenge:** each month you pick one challenge (`Challenges/`, `monthly_challenges`): workouts, active days, distance, minutes, weight lifted or mood check-ins. Six are suggested from your recent pace: the last three full months plus this one so far, from the day you started, as a month, +10% and rounded. With under two weeks of history you get starter targets instead. You can also set your own. It can be picked again or removed until the 7th; a pick after that is final. The home page card shows progress (three suggestions first, "More options" for the rest), whether you are on pace, how far behind you are and what it takes per week. A completed challenge becomes an achievement (`Challenge:2026-12`), so it gets the banner too. It has its own page (Goals → Challenge), where earlier months show as badges.
+**Monthly challenge:** each month you pick one challenge (`internal/fit/challenges.go`, `monthly_challenges`): workouts, active days, distance, minutes, weight lifted or mood check-ins. Six are suggested from your recent pace: the last three full months plus this one so far, from the day you started, as a month, +10% and rounded. With under two weeks of history you get starter targets instead. You can also set your own. It can be picked again or removed until the 7th; a pick after that is final. The home page card shows progress (three suggestions first, "More options" for the rest), whether you are on pace, how far behind you are and what it takes per week. A completed challenge becomes an achievement (`Challenge:2026-12`), so it gets the banner too. It has its own page (Goals → Challenge), where earlier months show as badges.
 
 **Appearance:** Profile → Appearance lets each person pick the theme (device, light, dark), one of seven accent colours, a background (decorated, plain, aurora, dots, grid or ripples, all drawn in CSS in the accent colour, with previews from the same mixins in `styles.scss`), text size, corner shape and fewer animations. Changes show at once. They are saved on the account (`PUT /api/profile/appearance`, returned in `/api/auth/me`) so they follow you to other devices, and kept in this browser (`fittrack.appearance`) so the script in `index.html` can apply them before the first paint. `ThemeService` puts them on `<html>` as `data-theme`, `data-accent`, `data-background`, `data-text-size`, `data-corners` and `data-motion`; the colours are in `styles.scss`. In the light theme the accent also tints the background, surfaces, grey text, shadows, the dashboard banner and the leaves: `frontend/scripts/tint-light-theme.mjs` turns the green originals to each accent's hue, checks text contrast, writes recoloured artwork to `public/theme/<accent>/`. The banner art has no sun of its own: the home page draws the sun over it by day and a crescent moon with stars from 18:00 to 06:00 (`isNight` in `dashboard.ts`) and the colours into a generated block in `styles.scss` (run it with `node scripts/tint-light-theme.mjs` from `frontend` after changing a light colour). Every accent was checked for contrast (white on the gradient and accent text on cards at 4.5:1 or more). Use `var(--radius)`, `var(--radius-sm)` and `var(--radius-pill)` for corners so the corner setting reaches them.
 

@@ -38,6 +38,8 @@ export interface AuthConfig {
   passkeysConfigured: boolean;
   /** Only true when the API runs in Development with the test-user login turned on. */
   devLoginEnabled: boolean;
+  /** Whether new people can join: anyone, only with the invite code, or nobody. */
+  signUp: 'open' | 'invite' | 'closed';
 }
 
 export interface Passkey {
@@ -88,9 +90,9 @@ export class AuthService {
   }
 
   /** Creates a new account whose only way in is a passkey made on this device. */
-  async signUpWithPasskey(displayName: string): Promise<void> {
+  async signUpWithPasskey(displayName: string, inviteCode?: string): Promise<void> {
     const options = await firstValueFrom(
-      this.http.post<PasskeyOptionsJson>('/api/auth/passkeys/signup/options', { displayName }),
+      this.http.post<PasskeyOptionsJson>('/api/auth/passkeys/signup/options', { displayName, inviteCode }),
     );
     const credential = await this.webAuthn.create(options);
     this.setUser(

@@ -4,7 +4,7 @@ import { distanceIn, distanceToKm, distanceUnit, roundTo, weightIn, weightToKg, 
 
 export type ChallengeMetric = 'Workouts' | 'ActiveDays' | 'DistanceKm' | 'Minutes' | 'VolumeKg' | 'MoodDays';
 
-/** Mirrors backend/FitTrack.Api/Challenges/ChallengeEndpoints.cs. Distances in km, weights in kg. */
+/** Mirrors backend/internal/api/tracking.go. Distances in km, weights in kg. */
 export interface Challenge {
   month: string;
   metric: ChallengeMetric;
