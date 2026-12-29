@@ -47,8 +47,8 @@
           </summary>
           <div class="day-body">
             <app-program-day [items]="row.day.items" />
-            @if (row.isNext) {
-              <button type="button" class="btn primary start" (click)="logDay(row.day.id)" [disabled]="busy()">Start workout</button>
+            @if (p.isActive && !row.day.done) {
+              <button type="button" class="btn start" [class.primary]="row.isNext" (click)="logDay(row.day.id)" [disabled]="busy()">Start workout</button>
             }
           </div>
         </details>

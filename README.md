@@ -204,9 +204,14 @@ One entry per user per day: a score from 1 (😞 Awful) to 5 (😄 Great) and an
 
 A **routine** is a plan; a **workout** is what you actually did on a given day.
 
-- **Log a workout** (`/workouts/new`): from the dashboard's "+ Log workout", the "Log" button
+- **Start page** (`/workouts/start`, behind "+ Workout", or + on phones): continue the workout in progress or start
+  your program's next day, start or log a routine, or log a past workout.
+- **Log a workout** (`/workouts/new`): from the start page's "Log a past workout", the "Log" button
   on a routine (prefills its exercises and planned numbers so you only change what differed),
   or "+ Log on this day" in the calendar. Several workouts per day are fine.
+  Today and Yesterday set the day, and one tap fills in the rest: the next program day, a workout from the last 30
+  days (with the numbers you did then; reps or weights that differed between sets stay empty) or a routine. Program days and routines get the weight you used last time,
+  the same one focus mode suggests. Without a name it is called after its type ("Gym workout").
 - **A workout keeps its own copy** of names and numbers (`session_entries`, jsonb `actual`),
   so editing or deleting the routine later never rewrites history (the link just becomes empty).
 - **Home** (`/dashboard`, the start page) keeps to what's next and what keeps you going:
@@ -248,6 +253,8 @@ A **program** is a multi-week plan of numbered days (`/programs`). You follow on
 - **Next in line:** there are no dates. The next day is always the first day you haven't logged
   yet, whenever you train. Rest days (gaps in the numbering) are simply skipped, and
   deleting a program workout puts that day back in line.
+- **Another day:** you can start or log any day you haven't done (start page, workout form, or the program's own
+  page). The day you skipped stays next in line.
 - **Start workout** (on Programs or the dashboard's "Up next" card) opens the logger with
   the day's exercises filled in. Change them to what you actually did; saving the workout
   completes the day ("Not a program day" logs it as an ordinary workout instead).

@@ -29,6 +29,10 @@ export const routes: Routes = [
         loadComponent: () => import('./stats/stats-page').then((m) => m.StatsPage),
       },
       {
+        path: 'workouts/start',
+        loadComponent: () => import('./workouts/workout-start/workout-start').then((m) => m.WorkoutStartPage),
+      },
+      {
         path: 'workouts/new',
         loadComponent: () => import('./workouts/workout-editor/workout-editor').then((m) => m.WorkoutEditorPage),
       },

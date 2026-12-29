@@ -104,7 +104,7 @@ export function suggestExercises(
   return [...yours, ...common].slice(0, limit);
 }
 
-/** The exercises you've logged, for suggestions. Each form fetches them once, the first time a name box is used. */
+/** The exercises you've logged, to suggest names and last weights. */
 @Injectable({ providedIn: 'root' })
 export class ExerciseNames {
   private readonly http = inject(HttpClient);

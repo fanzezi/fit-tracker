@@ -10,6 +10,131 @@
   </div>
 } @else {
   <form class="editor-page" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <section class="card section">
+      <div class="field" role="group" aria-labelledby="when-label">
+        <span class="group-label" id="when-label">When?</span>
+        <div class="chips">
+          <button type="button" class="chip" [class.selected]="day() === today" [attr.aria-pressed]="day() === today" (click)="setDay(today)">
+            Today
+          </button>
+          <button type="button" class="chip" [class.selected]="day() === yesterday" [attr.aria-pressed]="day() === yesterday" (click)="setDay(yesterday)">
+            Yesterday
+          </button>
+          <input id="date" type="date" formControlName="date" [max]="today" aria-label="Day" />
+        </div>
+        @if (fieldError('date'); as e) {
+          <span class="error">{{ e }}</span>
+        }
+      </div>
+
+      @if (isNew() && !showChoices()) {
+        <div class="field">
+          <span class="group-label">What did you do?</span>
+          <div class="chips">
+            <strong class="filled">{{ filledFrom() }}</strong>
+            <button type="button" class="btn small" id="pick-other" (click)="choosing.set(true)" [disabled]="loading()">
+              Pick something else
+            </button>
+          </div>
+        </div>
+      } @else if (isNew()) {
+        <div class="field" role="group" aria-labelledby="what-label">
+          <span class="group-label" id="what-label">What did you do?</span>
+          @if (nextDay(); as next) {
+            <div class="choice">
+              <span class="choice-label">Next in your program</span>
+              <div class="chips">
+                <button type="button" class="chip" [class.selected]="picked() === next.id" [attr.aria-pressed]="picked() === next.id" [disabled]="loading()" (click)="pick('day', next.id)">
+                  {{ dayTitle(next) }}
+                </button>
+                @if (otherDays().length) {
+                  <select #other class="other-day" aria-label="Another day of your program" [disabled]="loading()" (change)="pickOtherDay(other)">
+                    <option value="" [selected]="picked() === null">Another day…</option>
+                    @for (d of otherDays(); track d.id) {
+                      <option [value]="d.id" [selected]="d.id === picked()">{{ dayTitle(d) }}</option>
+                    }
+                  </select>
+                }
+              </div>
+            </div>
+          }
+          @if (recent().length) {
+            <div class="choice">
+              <span class="choice-label">Same as last time</span>
+              <div class="chips">
+                @for (w of recent(); track w.id) {
+                  <button type="button" class="chip" [class.selected]="picked() === w.id" [attr.aria-pressed]="picked() === w.id" [disabled]="loading()" (click)="pick('workout', w.id)">
+                    {{ w.name }} <span class="when">{{ ago(w.date) }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+          @if (visibleRoutines().length) {
+            <div class="choice">
+              <span class="choice-label">From a routine</span>
+              <div class="chips">
+                @for (r of visibleRoutines(); track r.id) {
+                  <button type="button" class="chip" [class.selected]="picked() === r.id" [attr.aria-pressed]="picked() === r.id" [disabled]="loading()" (click)="pick('routine', r.id)">
+                    {{ r.name }}
+                  </button>
+                }
+                @if (visibleRoutines().length < routines().length) {
+                  <button type="button" class="chip" (click)="allRoutines.set(true)">Show all {{ routines().length }}</button>
+                }
+              </div>
+            </div>
+          }
+          <div class="chips">
+            <button type="button" class="chip" [class.selected]="picked() === null" [attr.aria-pressed]="picked() === null" [disabled]="loading()" (click)="pick('blank')">
+              Something else
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (showDetails()) {
+        <fieldset class="types">
+          <legend>Type</legend>
+          <div class="type-options">
+            @for (t of typeList; track t.value) {
+              <label class="type-option" [class.selected]="type() === t.value">
+                <input type="radio" formControlName="type" [value]="t.value" />
+                <span class="type-icon" aria-hidden="true"><app-icon [name]="t.icon" /></span>
+                {{ t.label }}
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="name">Name <span class="optional">(optional)</span></label>
+          <input id="name" formControlName="name" [placeholder]="defaultName()" autocomplete="off" />
+          @if (fieldError('name'); as e) {
+            <span class="error">{{ e }}</span>
+          }
+        </div>
+      }
+
+      @if (showNotes()) {
+        <div class="field">
+          <label for="notes">Notes <span class="optional">(optional)</span></label>
+          <textarea id="notes" formControlName="notes" rows="2" placeholder="How did it go?"></textarea>
+        </div>
+      }
+
+      @if (!showDetails() || !showNotes()) {
+        <div class="extras">
+          @if (!showDetails()) {
+            <button type="button" class="btn small" (click)="detailsOpen.set(true)">Change name or type</button>
+          }
+          @if (!showNotes()) {
+            <button type="button" class="btn small" (click)="notesOpen.set(true)">+ Add a note</button>
+          }
+        </div>
+      }
+    </section>
+
     @if (programDay(); as pd) {
       <section class="card plan" aria-labelledby="plan-title">
         <div class="plan-head">
@@ -19,70 +144,29 @@
           </div>
           <button type="button" class="btn small" (click)="unlinkProgramDay()">Not a program day</button>
         </div>
-        <app-program-day [items]="pd.day.items" />
         <p class="plan-hint">
           The plan is copied below. Change it to what you actually did; saving completes this day.
         </p>
+        <details>
+          <summary>See the plan</summary>
+          <app-program-day [items]="pd.day.items" />
+        </details>
       </section>
     }
     @if (serverErrors()['programDayId']; as e) {
       <p class="alert" role="alert">{{ e }}</p>
     }
 
-    <section class="card section">
-      <div class="row">
-        <div class="field">
-          <label for="date">Day</label>
-          <input id="date" type="date" formControlName="date" [max]="today" />
-          @if (fieldError('date'); as e) {
-            <span class="error">{{ e }}</span>
-          }
-        </div>
-
-        <div class="field">
-          <label for="routine">From routine <span class="optional">(optional)</span></label>
-          <select
-            id="routine"
-            (change)="startFromRoutine($any($event.target).value || null)"
-            [disabled]="loading()"
-          >
-            <option value="" [selected]="!form.controls.routineId.value">— None —</option>
-            @for (r of routines.value() ?? []; track r.id) {
-              <option [value]="r.id" [selected]="r.id === form.controls.routineId.value">{{ r.name }}</option>
-            }
-          </select>
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="name">Name</label>
-        <input id="name" formControlName="name" placeholder="e.g. Push day" autocomplete="off" />
-        @if (fieldError('name'); as e) {
-          <span class="error">{{ e }}</span>
-        }
-      </div>
-
-      <fieldset class="types">
-        <legend>Type</legend>
-        <div class="type-options">
-          @for (t of typeList; track t.value) {
-            <label class="type-option" [class.selected]="type() === t.value">
-              <input type="radio" formControlName="type" [value]="t.value" />
-              <span class="type-icon" aria-hidden="true"><app-icon [name]="t.icon" /></span>
-              {{ t.label }}
-            </label>
-          }
-        </div>
-      </fieldset>
-
-      <div class="field">
-        <label for="notes">Notes <span class="optional">(optional)</span></label>
-        <textarea id="notes" formControlName="notes" rows="2" placeholder="How did it go?"></textarea>
-      </div>
-    </section>
-
     <section class="exercises">
       <h2>What you did <span class="count">{{ items.length }}</span></h2>
+      @if (suggestedWeights() && !loading()) {
+        <p class="weights-hint">Weights are from last time. Change the ones that were different.</p>
+      }
+      @if (variedSets() && !loading()) {
+        <p class="weights-hint">
+          Some sets had different reps or weights last time, so those are left empty. Fill in what you did now.
+        </p>
+      }
       @if (loading()) {
         <p class="muted">Loading…</p>
       } @else {
