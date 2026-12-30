@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { circle } from '../shared/icon';
 import { moodFor } from './mood.models';
 
 /** Mouths and eyebrows from awful (1) to great (5); the eyes are the same on every face. */
@@ -18,7 +19,7 @@ const FACES: Record<number, string[]> = {
   selector: 'app-mood-face',
   template: `
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <circle class="head" cx="12" cy="12" r="10" [attr.fill]="color()" />
+      <path class="head" [attr.d]="head" [attr.fill]="color()" />
       <circle class="eye" cx="9" cy="11" r="1.25" />
       <circle class="eye" cx="15" cy="11" r="1.25" />
       @for (d of features(); track $index) {
@@ -40,19 +41,19 @@ const FACES: Record<number, string[]> = {
       height: 100%;
     }
 
-    .head {
-      stroke: rgb(0 0 0 / 0.12);
-      stroke-width: 1;
+    path.head {
+      stroke: #2b2118;
+      stroke-width: 1.4;
     }
 
     .eye {
       fill: #2b2118;
     }
 
-    path {
+    path:not(.head) {
       fill: none;
       stroke: #2b2118;
-      stroke-width: 1.8;
+      stroke-width: 1.5;
       stroke-linecap: round;
       stroke-linejoin: round;
 
@@ -65,6 +66,7 @@ const FACES: Record<number, string[]> = {
 export class MoodFace {
   /** 1 (awful) to 5 (great). */
   readonly score = input.required<number>();
+  protected readonly head = circle(12, 12, 10);
   protected readonly color = computed(() => moodFor(this.score()).color);
   protected readonly features = computed(() => FACES[this.score()] ?? FACES[3]);
 }

@@ -2,9 +2,11 @@ import { Component, inject, input, signal, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthConfig, AuthService } from '../../core/auth.service';
 import { passkeyErrorMessage } from '../../core/webauthn';
+import { Icon } from '../../shared/icon';
 
 @Component({
   selector: 'app-login',
+  imports: [Icon],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })

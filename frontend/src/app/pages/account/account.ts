@@ -12,11 +12,12 @@ import { MeasurementStore } from '../../profile/measurements/measurement.models'
 import { MeasurementsCard } from '../../profile/measurements/measurements';
 import { ProfileCard } from '../../profile/profile-card';
 import { ProfileDetails } from '../../profile/profile-details';
+import { Icon } from '../../shared/icon';
 
 /** The signed-in person's profile: photo and name, all-time stats, body measurements, details and units, look, passkeys. */
 @Component({
   selector: 'app-account',
-  imports: [DatePipe, ProfileCard, LifetimeStatsCard, AchievementsPreview, MeasurementsCard, ProfileDetails, AppearanceCard],
+  imports: [DatePipe, Icon, ProfileCard, LifetimeStatsCard, AchievementsPreview, MeasurementsCard, ProfileDetails, AppearanceCard],
   providers: [MeasurementStore],
   templateUrl: './account.html',
   styleUrl: './account.scss',

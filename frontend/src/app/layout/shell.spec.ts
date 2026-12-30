@@ -52,7 +52,7 @@ describe('Shell: daily mood prompt', () => {
     const el = await render(entry);
     expect(el.querySelector('app-mood-prompt')).toBeNull();
     expect(el.querySelector('.nav-emoji')?.getAttribute('title')).toBe('Today: Great');
-    expect(el.querySelector('app-mood-face.nav-emoji circle')?.getAttribute('fill')).toBe('#4caf50');
+    expect(el.querySelector('app-mood-face.nav-emoji .head')?.getAttribute('fill')).toBe('#4caf50');
   });
 
   it('does not ask after "Not now"', async () => {
