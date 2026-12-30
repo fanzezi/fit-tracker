@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { DecimalInput, parseDecimal } from './decimal-input';
+import { DecimalInput, parseDecimal, parseMinutes } from './decimal-input';
 
 describe('parseDecimal', () => {
   it.each([
@@ -16,13 +16,22 @@ describe('parseDecimal', () => {
   });
 });
 
+describe('parseMinutes', () => {
+  it.each([
+    ['13:10', 13.1667], ['175:54', 175.9], ['0:30', 0.5], ['13:', 13], ['13:1', 13.0167], ['13,5', 13.5], ['45', 45], ['', null],
+    ['13:60', NaN], ['1:02:03', NaN], [':30', NaN],
+  ])('reads "%s" as %s', (text, value) => expect(parseMinutes(text)).toBe(value));
+});
+
 @Component({
   imports: [ReactiveFormsModule, DecimalInput],
-  template: `<input id="a" appDecimal [formControl]="control" /><input id="b" appDecimal [(decimal)]="value" />`,
+  template: `<input id="a" appDecimal [formControl]="control" /><input id="b" appDecimal [(decimal)]="value" />
+    <input id="c" appDecimal [clock]="true" [formControl]="minutes" />`,
 })
 class Host {
   control = new FormControl<number | null>(5);
   value = signal<number | null>(null);
+  minutes = new FormControl<number | null>(13.16);
 }
 
 describe('DecimalInput', () => {
@@ -49,5 +58,22 @@ describe('DecimalInput', () => {
     fixture.componentInstance.value.set(null);
     await fixture.whenStable();
     expect([a.value, b.value]).toEqual(['7.5', '']);
+  });
+
+  it('shows minutes as minutes and seconds, and only changes them when you type', async () => {
+    TestBed.configureTestingModule({ imports: [Host] });
+    const fixture = TestBed.createComponent(Host);
+    await fixture.whenStable();
+    const input = fixture.nativeElement.querySelector('#c') as HTMLInputElement;
+    const { minutes } = fixture.componentInstance;
+    input.dispatchEvent(new Event('blur'));
+    expect([input.value, minutes.value]).toEqual(['13:10', 13.16]);
+
+    for (const [text, value, shown] of [['20:45', 20.75, '20:45'], ['13,5', 13.5, '13:30'], ['30', 30, '30'], ['1200', 1200, '1200']] as const) {
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('blur'));
+      expect([minutes.value, input.value]).toEqual([value, shown]);
+    }
   });
 });

@@ -39,6 +39,7 @@ describe('number formatting', () => {
   it('describes exercise values in one line', () => {
     expect(describeValues({ sets: 4, reps: 8, weightKg: 62.5 })).toBe('4 × 8 · 62.5 kg');
     expect(describeValues({ distanceKm: 5.2, durationMinutes: 31 })).toBe('5.2 km · 31 min');
+    expect(describeValues({ distanceKm: 1.782, durationMinutes: 13.18 })).toBe('1.78 km · 13:11 min');
     expect(describeValues({})).toBe('');
   });
 

@@ -226,7 +226,7 @@ export class ExerciseList {
   }
 
   private numberError(c: AbstractControl, field: TargetField): string | null {
-    if (c.hasError('number')) return 'Enter a number';
+    if (c.hasError('number')) return field === 'durationMinutes' ? 'Like 13:10 or 13.5' : 'Enter a number';
     const { min, max } = fieldInfo(field);
     if (c.hasError('min') || c.hasError('max')) return `${min}–${max}`;
     return c.hasError('integer') ? 'Whole number' : null;

@@ -126,7 +126,7 @@
                 <span class="set-no" aria-hidden="true">{{ e.sets.length + 1 }}</span>
                 @if (timed()) {
                   <label class="num">
-                    <input id="draft-minutes" type="text" inputmode="decimal" appDecimal [(decimal)]="draftMinutes" aria-label="Minutes" />
+                    <input id="draft-minutes" type="text" inputmode="decimal" appDecimal [clock]="true" [(decimal)]="draftMinutes" aria-label="Minutes" />
                     <span>min</span>
                   </label>
                 } @else {

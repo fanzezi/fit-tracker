@@ -2,7 +2,7 @@ import { Icon } from '../../shared/icon';
 import { formatDistance } from '../../shared/units';
 import { Component, computed, input } from '@angular/core';
 import { ROUTINE_TYPES } from '../../routines/routine.models';
-import { formatNumber, formatShortDate } from '../../shared/format';
+import { formatMinutes, formatNumber, formatShortDate } from '../../shared/format';
 import { GOAL_METRICS, Goal, GoalWeek, goalAmount, goalTitle } from '../goal.models';
 
 /** One goal: title, this week's bar, and the streak. Used on the Goals page and the dashboard. */
@@ -90,8 +90,7 @@ export class GoalProgress {
     const { status, target, metric } = this.goal();
     const rest = Math.round((target - (status.current?.value ?? 0)) * 100) / 100;
     if (metric === 'DistanceKm') return `${formatDistance(rest)} to go`;
-    const unit = { DistanceKm: '', Minutes: ' min', Days: '', Workouts: '' }[metric];
-    return `${formatNumber(rest)}${unit} to go`;
+    return `${metric === 'Minutes' ? formatMinutes(rest) : formatNumber(rest)} to go`;
   });
 
   protected weeks(count: number): string {

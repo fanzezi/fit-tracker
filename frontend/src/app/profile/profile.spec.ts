@@ -27,8 +27,8 @@ describe('units', () => {
 
     imperial();
     expect(formatWeight(62.5)).toBe('137.8 lb');
-    expect(describeValues({ distanceKm: 10, durationMinutes: 50 })).toBe('6.2 mi · 50 min');
-    expect(formatRecord('LongestDistance', 42.195)).toBe('26.2 mi');
+    expect(describeValues({ distanceKm: 10, durationMinutes: 50 })).toBe('6.21 mi · 50 min');
+    expect(formatRecord('LongestDistance', 42.195)).toBe('26.22 mi');
     expect(formatRecord('FastestPace', 5)).toBe('8:03 /mi'); // 5:00 /km
   });
 

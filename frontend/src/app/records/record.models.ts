@@ -1,5 +1,5 @@
 import { distanceIn, distanceUnit, paceIn, weightIn, weightUnit } from '../shared/units';
-import { formatNumber } from '../shared/format';
+import { formatMinutes, formatNumber, formatPrecise } from '../shared/format';
 
 /** Mirrors backend/internal/fit/records.go */
 export type RecordKind =
@@ -85,11 +85,11 @@ export function formatRecord(kind: RecordKind, value: number): string {
     case 'MostReps':
       return `${formatNumber(v)} reps`;
     case 'LongestDistance':
-      return `${formatNumber(v)} ${distanceUnit()}`;
+      return `${formatPrecise(v)} ${distanceUnit()}`;
     case 'FastestPace':
       return `${minutesAndSeconds(v)} /${distanceUnit()}`;
     case 'LongestDuration':
-      return `${formatNumber(v)} min`;
+      return formatMinutes(v);
   }
 }
 

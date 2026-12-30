@@ -1,7 +1,7 @@
 import { IconName } from '../shared/icon';
 import { distanceIn, distanceUnit, formatDistance, roundTo } from '../shared/units';
 import { RoutineType } from '../routines/routine.models';
-import { formatNumber } from '../shared/format';
+import { formatClock, formatMinutes, formatNumber, formatPrecise } from '../shared/format';
 
 /** Mirrors backend/internal/fit/goals.go. Weekly goals: they start over every Monday. */
 export type GoalMetric = 'Days' | 'Workouts' | 'DistanceKm' | 'Minutes';
@@ -80,7 +80,7 @@ export function goalTitle(goal: Pick<Goal, 'metric' | 'type' | 'target'>): strin
     Days: `${n} ${goal.target === 1 ? 'day' : 'days'}`,
     Workouts: goal.target === 1 ? 'once' : goal.target === 2 ? 'twice' : `${n} times`,
     DistanceKm: formatDistance(goal.target),
-    Minutes: `${n} min`,
+    Minutes: formatMinutes(goal.target),
   }[goal.metric];
   const verb = goal.type ? VERB[goal.type] : goal.metric === 'DistanceKm' ? 'Cover' : 'Train';
   return `${verb} ${amount} a week`;
@@ -94,6 +94,7 @@ export function goalAmount(goal: Pick<Goal, 'metric' | 'target'>, week: Pick<Goa
     DistanceKm: distanceUnit(),
     Minutes: 'min',
   }[goal.metric];
-  const shown = (v: number) => formatNumber(goal.metric === 'DistanceKm' ? distanceIn(v) : v);
+  const shown = (v: number) =>
+    goal.metric === 'DistanceKm' ? formatPrecise(distanceIn(v)) : goal.metric === 'Minutes' ? formatClock(v) : formatNumber(v);
   return `${shown(week.value)} of ${shown(goal.target)} ${unit}`;
 }
