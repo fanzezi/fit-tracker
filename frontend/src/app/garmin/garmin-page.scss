@@ -1,0 +1,156 @@
+.intro,
+.muted {
+  margin: 0;
+  color: var(--muted);
+}
+
+.intro {
+  margin-top: 0.25rem;
+}
+
+.muted {
+  font-size: 0.9rem;
+}
+
+.automatic {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+  padding: 0.9rem 1rem;
+}
+
+.connect {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 1.1rem 1.25rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  ol {
+    display: grid;
+    gap: 0.3rem;
+    margin: 0;
+    padding-left: 1.25rem;
+  }
+
+  form {
+    display: grid;
+    gap: 0.75rem;
+  }
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 0.9rem;
+  padding: 0.75rem 1rem 0.75rem 0.9rem;
+
+  &.done {
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 1.3rem;
+}
+
+.info {
+  display: grid;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.numbers {
+  font-size: 0.9rem;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.small {
+  padding: 0.35rem 0.85rem;
+  font-size: 0.85rem;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+
+  &.good {
+    color: var(--good);
+  }
+}
+
+.same-day,
+.row .alert {
+  flex-basis: 100%;
+}
+
+.same-day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.load-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+// Phones: the buttons go under the name.
+@media (max-width: 30rem) {
+  .info {
+    flex-basis: calc(100% - 3.5rem);
+  }
+
+  .actions {
+    margin-left: 3.5rem;
+  }
+}

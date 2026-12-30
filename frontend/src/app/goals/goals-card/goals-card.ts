@@ -1,6 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { reloadAfterImport } from '../../garmin/garmin-sync.service';
 import { localDate } from '../../mood/mood.models';
 import { GoalProgress } from '../goal-progress/goal-progress';
 import { Goal } from '../goal.models';
@@ -50,4 +51,8 @@ export class GoalsCard {
   protected readonly goals = httpResource<Goal[]>(() => `/api/goals?today=${localDate()}`);
   protected readonly running = computed(() => (this.goals.value() ?? []).filter((g) => !g.ended));
   protected readonly reached = computed(() => this.running().filter((g) => g.status.current?.reached).length);
+
+  constructor() {
+    reloadAfterImport(this.goals);
+  }
 }

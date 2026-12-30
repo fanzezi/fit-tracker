@@ -61,6 +61,10 @@ export class WorkoutStartPage {
       this.routinesResource.isLoading(),
   );
 
+  /** Only where Garmin is set up; that page is also where you connect yours. Not waited for: it only adds a button at the bottom. */
+  private readonly garminResource = httpResource<{ enabled: boolean }>(() => '/api/garmin');
+  protected readonly garmin = computed(() => this.garminResource.hasValue() && this.garminResource.value().enabled);
+
   protected readonly showAll = signal(false);
   protected readonly visibleRoutines = computed(() =>
     this.showAll() ? this.routines() : this.routines().slice(0, ROUTINES_SHOWN),

@@ -19,31 +19,7 @@ import { Achievement, achievementIcon, achievementTitle } from './achievement.mo
       <button type="button" class="btn icon" aria-label="Close" (click)="closed.emit()">✕</button>
     </section>
   `,
-  styles: `
-    :host {
-      position: fixed; z-index: 40; left: 50%; transform: translateX(-50%);
-      bottom: 1.25rem; width: min(30rem, calc(100% - 1.5rem));
-    }
-    /* Above the phone tab bar. */
-    @media (max-width: 60rem) { :host { bottom: calc(5.25rem + env(safe-area-inset-bottom)); } }
-    .toast {
-      display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.7rem 0.7rem 0.8rem;
-      border-radius: 1rem; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-float);
-      animation: rise 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
-    }
-    .medal {
-      display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%;
-      background: var(--accent-gradient); color: var(--on-accent); font-size: 1.35rem; box-shadow: var(--shadow-small);
-    }
-    .text { flex: 1; min-width: 0; }
-    p { margin: 0; }
-    .kicker { font-size: 0.75rem; font-weight: 600; color: var(--primary); text-transform: uppercase; letter-spacing: 0.04em; }
-    .name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .more { font-weight: 500; color: var(--muted); }
-    .btn.small { padding: 0.4rem 0.75rem; font-size: 0.85rem; white-space: nowrap; }
-    @keyframes rise { from { opacity: 0; transform: translateY(1rem) scale(0.96); } }
-    @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
-  `,
+  styleUrl: '../shared/toast.scss',
 })
 export class AchievementToast {
   /** Newest first: the first is named, the rest counted. */

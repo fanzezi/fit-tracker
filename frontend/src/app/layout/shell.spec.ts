@@ -5,6 +5,8 @@ import { Component } from '@angular/core';
 import { vi } from 'vitest';
 import { AchievementService } from '../achievements/achievement.service';
 import { AuthService } from '../core/auth.service';
+import { GarminSync } from '../garmin/garmin-sync.service';
+import { GarminSynced } from '../garmin/garmin.models';
 import { MoodEntry } from '../mood/mood.models';
 import { MoodService } from '../mood/mood.service';
 import { Shell } from './shell';
@@ -13,6 +15,7 @@ import { Shell } from './shell';
 class Blank {}
 
 const fakeAchievements = () => ({ unlocked: signal([]), check: vi.fn().mockResolvedValue(undefined), markSeen: vi.fn() });
+const fakeGarmin = (news: GarminSynced | null = null) => ({ news: signal(news), run: vi.fn(), resume: vi.fn() });
 
 describe('Shell: daily mood prompt', () => {
   async function render(today: MoodEntry | null | undefined, dismissed = false, url = '/routines') {
@@ -31,6 +34,7 @@ describe('Shell: daily mood prompt', () => {
         ]),
         { provide: MoodService, useValue: mood },
         { provide: AchievementService, useValue: fakeAchievements() },
+        { provide: GarminSync, useValue: fakeGarmin() },
         { provide: AuthService, useValue: { user: signal(null), logout: vi.fn() } },
       ],
     });
@@ -52,7 +56,7 @@ describe('Shell: daily mood prompt', () => {
     const el = await render(entry);
     expect(el.querySelector('app-mood-prompt')).toBeNull();
     expect(el.querySelector('.nav-emoji')?.getAttribute('title')).toBe('Today: Great');
-    expect(el.querySelector('app-mood-face.nav-emoji circle')?.getAttribute('fill')).toBe('#4caf50');
+    expect(el.querySelector('app-mood-face.nav-emoji .head')?.getAttribute('fill')).toBe('#4caf50');
   });
 
   it('does not ask after "Not now"', async () => {
@@ -97,6 +101,7 @@ describe('Shell: More tab on phones', () => {
         { provide: MoodService, useValue: { todayEntry: signal(undefined), promptDismissed: signal(false), loadToday: vi.fn().mockResolvedValue(undefined) } },
         { provide: AuthService, useValue: { user: signal(null), logout: vi.fn() } },
         { provide: AchievementService, useValue: fakeAchievements() },
+        { provide: GarminSync, useValue: fakeGarmin() },
       ],
     });
     await TestBed.inject(Router).navigateByUrl(url);
@@ -149,6 +154,7 @@ describe('Shell: sections and your menu', () => {
         },
         { provide: AuthService, useValue: auth },
         { provide: AchievementService, useValue: fakeAchievements() },
+        { provide: GarminSync, useValue: fakeGarmin() },
       ],
     });
     const router = TestBed.inject(Router);
@@ -255,6 +261,7 @@ describe('Shell: feature tour', () => {
         },
         { provide: AuthService, useValue: auth },
         { provide: AchievementService, useValue: fakeAchievements() },
+        { provide: GarminSync, useValue: fakeGarmin() },
       ],
     });
     const router = TestBed.inject(Router);
@@ -335,7 +342,8 @@ describe('Shell: achievement banner', () => {
     { key: 'Workouts:1', metric: 'Workouts', target: 1, value: 10, achievedOn: '2026-11-02', isNew: true },
   ] as const;
 
-  async function render({ tourDone = true, moodLogged = true, url = '/routines' } = {}) {
+  async function render({ tourDone = true, moodLogged = true, url = '/routines', news = null as GarminSynced | null } = {}) {
+    const garmin = fakeGarmin(news);
     const achievements = { ...fakeAchievements(), unlocked: signal([...unlocked]) };
     TestBed.configureTestingModule({
       imports: [Shell],
@@ -343,6 +351,7 @@ describe('Shell: achievement banner', () => {
         provideRouter([
           { path: 'routines', component: Blank },
           { path: 'achievements', component: Blank },
+          { path: 'garmin', component: Blank },
         ]),
         {
           provide: MoodService,
@@ -354,6 +363,7 @@ describe('Shell: achievement banner', () => {
         },
         { provide: AuthService, useValue: { user: signal({ id: 'u1', displayName: 'Sam', tourDone }), logout: vi.fn(), finishTour: vi.fn() } },
         { provide: AchievementService, useValue: achievements },
+        { provide: GarminSync, useValue: garmin },
       ],
     });
     const router = TestBed.inject(Router);
@@ -361,7 +371,7 @@ describe('Shell: achievement banner', () => {
     const fixture = TestBed.createComponent(Shell);
     fixture.detectChanges();
     await fixture.whenStable();
-    return { el: fixture.nativeElement as HTMLElement, achievements, fixture, router };
+    return { el: fixture.nativeElement as HTMLElement, achievements, garmin, fixture, router };
   }
 
   it('celebrates what was just reached, and looks again after each page change', async () => {
@@ -389,5 +399,33 @@ describe('Shell: achievement banner', () => {
     expect((await render({ moodLogged: false })).el.querySelector('app-achievement-toast')).toBeNull();
     TestBed.resetTestingModule();
     expect((await render({ url: '/achievements' })).el.querySelector('app-achievement-toast')).toBeNull();
+  });
+
+  it('says what came in from Garmin first, and then celebrates', async () => {
+    const { el, garmin, fixture } = await render({ news: { imported: [{ id: 'w1', name: 'Morning run' }], waiting: 0, refused: false } });
+    expect(garmin.run).toHaveBeenCalledOnce();
+    expect(el.querySelector('app-garmin-toast .name')?.textContent).toBe('Morning run');
+    expect(el.querySelector('app-garmin-toast a')?.getAttribute('href')).toBe('/workouts/w1');
+    expect(el.querySelector('app-achievement-toast')).toBeNull();
+    el.querySelector<HTMLButtonElement>('app-garmin-toast .btn.icon')!.click();
+    await fixture.whenStable();
+    expect(el.querySelector('app-garmin-toast')).toBeNull();
+    expect(el.querySelector('app-achievement-toast')).not.toBeNull();
+  });
+
+  it.each([
+    [{ imported: [], waiting: 1, refused: false }, 'Did you log this run?'],
+    [{ imported: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], waiting: 1, refused: false }, '2 runs, 1 to check'],
+    [{ imported: [], waiting: 0, refused: true }, 'Your key may have expired'],
+  ])('sends you to the Garmin page when there is something to do there', async (news, text) => {
+    const { el } = await render({ news });
+    expect(el.querySelector('app-garmin-toast .name')?.textContent).toBe(text);
+    expect(el.querySelector('app-garmin-toast a')?.getAttribute('href')).toBe('/garmin');
+  });
+
+  it('leaves it to the Garmin page when you are there', async () => {
+    const { el, garmin } = await render({ url: '/garmin', news: { imported: [], waiting: 1, refused: false } });
+    expect(el.querySelector('app-garmin-toast')).toBeNull();
+    expect(garmin.news()).toBeNull();
   });
 });

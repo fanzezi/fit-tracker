@@ -31,7 +31,7 @@ const SWATCHES: Record<AccentColor, Record<Theme, [string, string]>> = {
 @Component({
   selector: 'app-appearance-card',
   templateUrl: './appearance-card.html',
-  styleUrl: './appearance-card.scss',
+  styleUrls: ['./appearance-card.scss', '../shared/switch.scss'],
 })
 export class AppearanceCard {
   protected readonly theme = inject(ThemeService);

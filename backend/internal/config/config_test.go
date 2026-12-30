@@ -1,6 +1,8 @@
 package config
 
 import (
+	"bytes"
+	"encoding/base64"
 	"os"
 	"path/filepath"
 	"strings"
@@ -75,5 +77,34 @@ func write(t *testing.T, file, text string) {
 	t.Helper()
 	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestEncryptionKey(t *testing.T) {
+	good := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 32))
+	folder := t.TempDir()
+	t.Chdir(folder)
+	t.Setenv("DATABASE_URL", "postgres://db/fittrack")
+	for _, c := range []struct {
+		key    string
+		ok, on bool
+	}{{"", true, false}, {good, true, true}, {"my-secret-word", false, false}} {
+		t.Setenv(EncryptionKey, c.key)
+		got, err := Load(false)
+		if (err == nil) != c.ok || (got.API.Garmin.Box != nil) != c.on {
+			t.Errorf("%q: %v", c.key, err)
+		}
+		if err != nil && strings.Contains(err.Error(), c.key) {
+			t.Errorf("the message shows the key: %v", err)
+		}
+	}
+
+	// The .env file is only for development.
+	write(t, filepath.Join(folder, ".env"), EncryptionKey+"="+good+"\r\n")
+	t.Setenv(EncryptionKey, "")
+	for _, development := range []bool{true, false} {
+		if c, err := Load(development); err != nil || (c.API.Garmin.Box != nil) != development {
+			t.Errorf("development %v: %v", development, err)
+		}
 	}
 }

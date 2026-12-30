@@ -34,9 +34,10 @@ Track workout routines (gym, yoga, running…) and a daily mood check-in.
 | `FITTRACK_DOMAIN` | `fittrack.example.com` |
 | `FITTRACK_ORIGINS` | `https://fittrack.example.com` (more than one: separate with commas) |
 | `FITTRACK_INVITE_CODE` | What new people need to make an account: at least 16 characters. Without it nobody can join |
+| `FITTRACK_ENCRYPTION_KEY` | Optional: encrypts the Garmin keys people save (see Garmin import) |
 | `PORT` | `8080` (the default) |
 
-**Changing the database.** Add a file to `internal/store/migrations/`, such as `0004_add_water.sql`. The API runs
+**Changing the database.** Add a file to `internal/store/migrations/`, such as `0006_add_water.sql`. The API runs
 new files in order when it starts and remembers them in `schema_migrations`. Never change a file that has already run.
 
 **Sessions.** Signing in puts a random token in an HttpOnly cookie. The database only keeps its hash
@@ -135,6 +136,7 @@ Vercel's support for Go and for two parts in one project ("Services") is still i
    | `FITTRACK_DOMAIN` | `your-app.vercel.app` |
    | `FITTRACK_ORIGINS` | `https://your-app.vercel.app` |
    | `FITTRACK_INVITE_CODE` | A long random code. Send it privately to the people who may join |
+   | `FITTRACK_ENCRYPTION_KEY` | Optional: see [Garmin import](#garmin-import) |
 
 3. Deploy. The API makes the database tables when it starts.
 
@@ -215,6 +217,7 @@ A **routine** is a plan; a **workout** is what you actually did on a given day.
   Gym exercises have a row per set, so reps and weight can differ; "+ Add set" copies the last row. Sets that are all the
   same are saved as one line (`actual`: 4 × 8 × 60 kg), others one by one (`sets`, with `actual` as the summary).
 - **Number boxes** take a comma or a point (`shared/decimal-input.ts`), whatever the browser's language.
+- **Time** is stored in minutes and shown as minutes and seconds (13:10 min). Its boxes take 13:10 as well as 13.5 (13:30).
 - **A workout keeps its own copy** of names and numbers (`session_entries`, jsonb `actual`),
   so editing or deleting the routine later never rewrites history (the link just becomes empty).
 - **Home** (`/dashboard`, the start page) keeps to what's next and what keeps you going:
@@ -248,6 +251,58 @@ A **routine** is a plan; a **workout** is what you actually did on a given day.
   The numbers are computed in `internal/fit/workouts.go`, a pure function with its own tests.
 - Workout types use fixed chart colours (Gym blue, Yoga orange, Running aqua, Other yellow),
   always shown next to the type's icon or name.
+
+## Garmin import
+
+**+ Workout → Import from Garmin** (`/garmin`) is where you connect your own Garmin. Then it lists your latest activities, and for
+each one you choose:
+
+- **Import** makes a workout of it, on the day you did it, with the distance and time. Runs become Running, yoga becomes
+  Yoga and the rest Other. It counts for goals, records and achievements like any other workout.
+- **Yes, it's "…"** says it is a workout you had already logged that day. That workout doesn't change.
+- **Skip** leaves it out. Skipping and linking can be undone.
+
+Strength training can't be imported: Garmin only gives totals per exercise, not the sets. Log it here and link it.
+
+**Import new runs automatically** (a switch on that page, off at first, per account) adds runs when FitTrack opens, and when
+you come back to it after 15 minutes or more. It takes runs from the day you turned it on, among your latest 50
+activities; other activities stay for you to choose. When you logged a workout that day, it doesn't import the run but asks
+whether it is the same one. A banner says what came in, and also when Garmin no longer accepts the key. FitTrack has to be
+open: nothing happens in the background.
+
+`garmin_sync` has who turned that on, and since when. `garmin_activities` remembers what you did with each activity, so
+nothing is imported twice. Deleting an imported workout makes its activity "Skipped". Nothing is ever sent to Garmin
+except the key and the question.
+
+**Connecting.** Everyone uses their own key for Garmin's
+[personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/), which is for your own data and not
+for commercial use. Create one in [Garmin Connect](https://connect.garmin.com/app/settings/personalApiToken) and paste it on
+the page. It lasts at most a year; then choose **Use a new key**. **Disconnect Garmin** deletes the key from FitTrack (delete
+it at Garmin too) and keeps your workouts.
+
+**How keys are kept safe:**
+
+- The API tries a key at Garmin and stores it encrypted (AES-256-GCM, `internal/secret/`) in `garmin_keys`. The encryption key
+  is not in the database, so a leaked database or backup doesn't give away anyone's Garmin key.
+- Each one is tied to its account: copied to another account it doesn't open.
+- No answer or log has the key, and it only ever goes to Garmin's own address.
+- Whoever runs FitTrack has both the database and the encryption key, so they could decrypt the keys. Only connect to a
+  FitTrack run by someone you trust.
+
+**Setting it up.** Set `FITTRACK_ENCRYPTION_KEY` to 32 random bytes in base64: in `.env` on your computer, and as a *sensitive*
+variable for *Production* only on the live site. Use a different one for each. To make one in PowerShell:
+
+```powershell
+$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+```
+
+Keep a copy of the live one in a password manager, not with the database backups. When it is lost or changed, everyone
+connects Garmin again; nothing else is lost. Without it the import isn't there.
+
+**API:** `GET /api/garmin`, `PUT /api/garmin/key` (`{key}`), `DELETE /api/garmin/key`, `PUT /api/garmin/sync` (`{automatic}`), `POST /api/garmin/sync` (import new runs now),
+`GET /api/garmin/activities?skip=`, and for one activity `POST …/{id}/import` (`{date}`), `POST …/{id}/link`
+(`{workoutId}`), `PUT …/{id}/skip` and `DELETE …/{id}` (undo). The code that talks to Garmin is in `internal/garmin/`;
+tests use a pretend Garmin, so they never need a key.
 
 ## Programs
 

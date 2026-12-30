@@ -3,6 +3,7 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChallengeCard } from '../challenges/challenge-card';
+import { reloadAfterImport } from '../garmin/garmin-sync.service';
 import { AuthService } from '../core/auth.service';
 import { GoalsCard } from '../goals/goals-card/goals-card';
 import { localDate } from '../mood/mood.models';
@@ -81,6 +82,7 @@ export class DashboardPage {
   protected readonly dayTitle = dayTitle;
 
   protected readonly stats = httpResource<Stats>(() => `/api/stats?today=${this.today}`);
+  private readonly fresh = reloadAfterImport(this.stats);
 
   /** Full details of the latest workout, to show what was done. */
   protected readonly lastWorkout = httpResource<WorkoutDetail>(() => {

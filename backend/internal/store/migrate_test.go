@@ -89,7 +89,7 @@ func TestANewDatabaseGetsItsTablesOnce(t *testing.T) {
 	}
 	wait.Wait()
 	s, db := open(t, address)
-	if got := scan[string](t, db, applied); got != "0001_baseline.sql 0002_login_sessions.sql 0003_passkey_requests.sql" {
+	if got := scan[string](t, db, applied); got != "0001_baseline.sql 0002_login_sessions.sql 0003_passkey_requests.sql 0004_garmin_activities.sql 0005_garmin_sync.sql 0006_garmin_keys.sql" {
 		t.Errorf("applied %s", got)
 	}
 	if err := s.AddUser(context.Background(), &fit.User{ID: fit.NewID(), DisplayName: "First", Appearance: fit.DefaultAppearance(), CreatedAt: fit.Now(), LastLoginAt: fit.Now()}); err != nil {
@@ -107,7 +107,7 @@ func asDotNetLeftIt(t *testing.T, address, lastChange string) {
 	closeStore()
 	db := connect(t, address)
 	for _, sql := range []string{
-		`DROP TABLE passkey_requests, login_sessions, schema_migrations`,
+		`DROP TABLE garmin_keys, garmin_sync, garmin_activities, passkey_requests, login_sessions, schema_migrations`,
 		`CREATE TABLE "__EFMigrationsHistory" ("MigrationId" varchar(150) PRIMARY KEY, "ProductVersion" varchar(32) NOT NULL)`,
 		`INSERT INTO "__EFMigrationsHistory" VALUES ('` + lastChange + `', '10.0.0')`,
 		`INSERT INTO users ("Id", "DisplayName", "CreatedAt", "LastLoginAt") VALUES (gen_random_uuid(), 'Already here', now(), now())`,

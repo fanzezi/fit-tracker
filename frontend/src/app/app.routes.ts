@@ -93,6 +93,10 @@ export const routes: Routes = [
         loadComponent: () => import('./mood/mood-page/mood-page').then((m) => m.MoodPage),
       },
       {
+        path: 'garmin',
+        loadComponent: () => import('./garmin/garmin-page').then((m) => m.GarminImportPage),
+      },
+      {
         path: 'account',
         loadComponent: () => import('./pages/account/account').then((m) => m.AccountPage),
       },
