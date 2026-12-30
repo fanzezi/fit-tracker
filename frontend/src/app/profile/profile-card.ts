@@ -2,13 +2,14 @@ import { DatePipe } from '@angular/common';
 import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { AuthService, User } from '../core/auth.service';
 import { Avatar } from '../shared/avatar';
+import { Icon } from '../shared/icon';
 import { problemMessage } from './measurements/measurement.models';
 import { squarePhoto } from './photo';
 
 /** The top of the profile page: photo (change or remove), name (edit) and log out. */
 @Component({
   selector: 'app-profile-card',
-  imports: [Avatar, DatePipe],
+  imports: [Avatar, DatePipe, Icon],
   template: `
     @let u = user();
     <section class="card profile-card">
@@ -16,7 +17,7 @@ import { squarePhoto } from './photo';
         <span class="ring"><app-avatar [name]="u.displayName" [photoUrl]="u.photoUrl" /></span>
         <button type="button" class="camera" (click)="file.click()" [disabled]="busy()"
                 [attr.aria-label]="u.photoUrl ? 'Change photo' : 'Add a photo'" [title]="u.photoUrl ? 'Change photo' : 'Add a photo'">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+          <app-icon name="camera" />
         </button>
         <input #file type="file" accept="image/*" hidden (change)="pick($event)" />
       </div>
@@ -35,7 +36,7 @@ import { squarePhoto } from './photo';
           <h2>
             {{ u.displayName }}
             <button type="button" class="btn icon edit" (click)="startEditing()" aria-label="Edit your name" title="Edit your name">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>
+              <app-icon name="pencil" />
             </button>
           </h2>
         }
@@ -72,7 +73,7 @@ import { squarePhoto } from './photo';
       position: absolute; right: -0.25rem; bottom: -0.25rem; display: grid; place-items: center;
       width: 2.1rem; height: 2.1rem; border-radius: 50%; border: 2px solid var(--surface);
       background: var(--accent-gradient); color: var(--on-accent); cursor: pointer; box-shadow: var(--shadow-small);
-      svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+      app-icon { font-size: 1.2rem; }
       &:disabled { opacity: 0.6; cursor: default; }
     }
     .who { display: grid; gap: 0.2rem; flex: 1; min-width: 0; }
@@ -81,7 +82,7 @@ import { squarePhoto } from './photo';
       overflow-wrap: anywhere;
     }
     .edit { width: 2rem; height: 2rem; flex: none;
-      svg { width: 0.95rem; height: 0.95rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; } }
+      app-icon { font-size: 1.1rem; } }
     .name-form { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;
       .field { flex: 1 1 12rem; margin: 0; } }
     .muted { color: var(--muted); font-size: 0.875rem; }
