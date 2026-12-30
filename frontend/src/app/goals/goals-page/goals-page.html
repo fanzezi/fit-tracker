@@ -30,12 +30,10 @@
         <div class="with-unit">
           <input
             id="goal-target"
-            type="number"
+            type="text"
             inputmode="decimal"
+            appDecimal
             formControlName="target"
-            [attr.min]="metric().min"
-            [attr.max]="metric().max"
-            [attr.step]="metric().step"
             [attr.aria-invalid]="!!errors()['target']"
             aria-describedby="goal-target-error"
           />

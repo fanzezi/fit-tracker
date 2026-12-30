@@ -1,6 +1,7 @@
 package fit
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/google/uuid"
@@ -79,7 +80,10 @@ func TestVariety(t *testing.T) {
 func TestRecordsAndFocusWorkouts(t *testing.T) {
 	better := workout(tuesday-1, Gym, lift("Squat", 3, 5, "85"))
 	better.Entries[0].Sets = []Set{{Reps: ptr(5), WeightKg: number("85")}}
-	all := achieve(workout(tuesday-3, Gym, lift("Squat", 3, 5, "80")), workout(tuesday-2, Gym, lift("Squat", 3, 5, "80")), better)
+	better.Entries[0].Plan = Target{Sets: ptr(3)}
+	form := workout(tuesday-3, Gym, lift("Squat", 3, 5, "80"))
+	form.Entries[0].Sets = slices.Repeat([]Set{{Reps: ptr(5), WeightKg: number("80")}}, 3) // logged set by set in the form: no plan
+	all := achieve(form, workout(tuesday-2, Gym, lift("Squat", 3, 5, "80")), better)
 	same(t, "records", reached(t, all, AchieveRecords, "1")[0], `"2026-12-21"`)
 	same(t, "focus", reached(t, all, AchieveFocusWorkouts, "10"), `[null,1]`)
 }

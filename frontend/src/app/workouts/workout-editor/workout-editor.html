@@ -162,11 +162,6 @@
       @if (suggestedWeights() && !loading()) {
         <p class="weights-hint">Weights are from last time. Change the ones that were different.</p>
       }
-      @if (variedSets() && !loading()) {
-        <p class="weights-hint">
-          Some sets had different reps or weights last time, so those are left empty. Fill in what you did now.
-        </p>
-      }
       @if (loading()) {
         <p class="muted">Loading…</p>
       } @else {

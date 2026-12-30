@@ -10,14 +10,13 @@ import { addDays, localDate } from '../../mood/mood.models';
 import { ROUTINE_TYPES, ROUTINE_TYPE_LIST, RoutineSummary, RoutineType, Target } from '../../routines/routine.models';
 import { RoutinesService } from '../../routines/routines.service';
 import { ExerciseList } from '../../shared/exercise-list/exercise-list';
-import { ExerciseForm, NAME_MAX, NOTES_MAX, createExerciseForm, exerciseValue } from '../../shared/exercise-form';
+import { ExerciseForm, NAME_MAX, NOTES_MAX, createLoggedExerciseForm, loggedExerciseValue } from '../../shared/exercise-form';
 import { serverErrorMap } from '../../shared/server-errors';
 import { ProgramDayView } from '../../programs/program-day/program-day';
 import { ExerciseNames } from '../../exercises/exercise-suggestions';
 import { ActiveProgram, ProgramDayContext, ProgramDetail, dayTitle } from '../../programs/program.models';
 import { ProgramsService } from '../../programs/programs.service';
-import { SaveWorkoutRequest, WorkoutSummary } from '../workout.models';
-import { FocusService } from '../focus.service';
+import { SaveWorkoutRequest, SetLog, WorkoutSummary } from '../workout.models';
 import { WorkoutDoneService } from '../workout-done/workout-done.service';
 import { WorkoutsService } from '../workouts.service';
 
@@ -51,7 +50,6 @@ export class WorkoutEditorPage implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly api = inject(WorkoutsService);
   private readonly routinesApi = inject(RoutinesService);
-  private readonly focusApi = inject(FocusService);
   private readonly router = inject(Router);
   private readonly celebration = inject(WorkoutDoneService);
   private readonly programsApi = inject(ProgramsService);
@@ -120,8 +118,6 @@ export class WorkoutEditorPage implements OnInit {
   protected readonly filledFrom = signal('');
   /** Some weights below are suggestions from last time: say so, since they get saved as what you did. */
   protected readonly suggestedWeights = signal(false);
-  /** Some sets differed last time, which one line per exercise can't hold: those numbers are left empty. */
-  protected readonly variedSets = signal(false);
   /** The choices fold away once one is picked, so the exercises are close by. */
   protected readonly choosing = signal(false);
   protected readonly showChoices = computed(() => this.picked() === null || this.choosing());
@@ -199,7 +195,7 @@ export class WorkoutEditorPage implements OnInit {
         return;
       }
       this.form.patchValue({ date: w.date, routineId: w.routineId, name: w.name, type: w.type, notes: w.notes ?? '' });
-      w.items.forEach((item) => this.items.push(this.newExercise(item.name, item.actual)));
+      w.items.forEach((item) => this.items.push(this.newExercise(item.name, item.actual, item.sets)));
       if (w.programDayId) {
         // Only for the plan card; if it can't be loaded the link is still kept.
         this.programDay.set(await this.programsApi.day(w.programDayId).catch(() => null));
@@ -277,15 +273,8 @@ export class WorkoutEditorPage implements OnInit {
         this.suggestedWeights.set(usesWeight && routine.items.some((i) => last.has(exerciseKey(i.name))));
       } else {
         const w = await this.api.get(id);
-        // Set by set (focus mode): `actual` is a summary with the heaviest weight, not what every set was.
-        const sets = w.perSet ? new Map((await this.focusApi.get(id)).entries.map((e) => [e.id, e.sets])) : null;
-        const weightsDiffer = (itemId: string) => new Set(sets?.get(itemId)?.map((s) => s.weightKg)).size > 1;
-        const repsDiffer = (itemId: string) => new Set(sets?.get(itemId)?.map((s) => s.reps)).size > 1;
-        const exercises = w.items.map((i) =>
-          this.newExercise(i.name, weightsDiffer(i.id) ? { ...i.actual, weightKg: null } : i.actual),
-        );
+        const exercises = w.items.map((i) => this.newExercise(i.name, i.actual, i.sets));
         this.setContent(id, w.name, w.type, w.routineId, exercises);
-        this.variedSets.set(w.items.some((i) => weightsDiffer(i.id) || repsDiffer(i.id)));
       }
     } catch {
       const what = { day: 'program day', routine: 'routine', workout: 'workout' }[from];
@@ -316,7 +305,6 @@ export class WorkoutEditorPage implements OnInit {
     this.picked.set(picked);
     this.filledFrom.set(name);
     this.suggestedWeights.set(false);
-    this.variedSets.set(false);
     this.choosing.set(false);
     this.detailsOpen.set(false);
     this.submitted.set(false);
@@ -337,8 +325,8 @@ export class WorkoutEditorPage implements OnInit {
     this.linkedDayId = null;
   }
 
-  private newExercise(name = '', values: Target = {}): ExerciseForm {
-    return createExerciseForm(() => this.form.controls.type.value, name, values);
+  private newExercise(name = '', values: Target = {}, sets: SetLog[] = []): ExerciseForm {
+    return createLoggedExerciseForm(() => this.form.controls.type.value, name, values, sets);
   }
 
   protected fieldError(field: 'name' | 'date'): string | null {
@@ -360,10 +348,7 @@ export class WorkoutEditorPage implements OnInit {
       type: v.type,
       notes: v.notes.trim() || null,
       programDayId: this.linkedDayId,
-      items: this.items.controls.map((item) => {
-        const { name, values } = exerciseValue(item, v.type);
-        return { name, actual: values };
-      }),
+      items: this.items.controls.map((item) => loggedExerciseValue(item, v.type)),
     };
   }
 

@@ -118,6 +118,21 @@ p {
   flex: 1;
 }
 
+// Phones: three buttons on the last step have to fit next to each other, each on one line.
+@media (max-width: 30rem) {
+  .actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.4rem;
+  }
+
+  .actions .btn {
+    padding-inline: 0.85rem;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dots li {
     transition: none;

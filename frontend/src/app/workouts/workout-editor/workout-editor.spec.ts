@@ -73,8 +73,15 @@ describe('WorkoutEditorPage', () => {
     const input = $<HTMLInputElement>(selector);
     input.value = value;
     input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('blur'));
     await fixture.whenStable();
   }
+
+  /** The sets of an exercise as typed in the form: "8 × 60". */
+  const setsOf = (row: number) =>
+    [...el().querySelectorAll('app-exercise-list .item')[row].querySelectorAll('li.set-row')].map((li) =>
+      [...li.querySelectorAll('input')].map((i) => i.value).join(' × '),
+    );
 
   afterEach(() => http.verify());
 
@@ -88,7 +95,8 @@ describe('WorkoutEditorPage', () => {
     expect(el().querySelector('.choice')).toBeNull(); // folded away
     expect(el().querySelectorAll('.item').length).toBe(2);
     expect($<HTMLInputElement>('#item-0-name').value).toBe('Bench press');
-    expect($<HTMLInputElement>('#item-0-weightKg').value).toBe('60');
+    expect(setsOf(0)).toEqual(['8 × 60', '8 × 60', '8 × 60', '8 × 60']);
+    expect(setsOf(1)).toEqual(['15 × ', '15 × ', '15 × ']);
   });
 
   it('saves what was actually done, linked to the routine, then opens the dashboard on that day', async () => {
@@ -97,7 +105,7 @@ describe('WorkoutEditorPage', () => {
     http.expectOne('/api/exercises').flush(exercises);
     await settle();
 
-    await type('#item-0-weightKg', '62.5');
+    for (const set of [0, 1, 2, 3]) await type(`#item-0-set-${set}-weightKg`, '62,5');
     $<HTMLButtonElement>('button[type=submit]').click();
     await fixture.whenStable();
 
@@ -135,8 +143,7 @@ describe('WorkoutEditorPage', () => {
     await fixture.whenStable();
     await type('#name', 'Legs');
     await type('#item-0-name', 'Squat');
-    await type('#item-0-sets', '5');
-    await type('#item-0-reps', '5');
+    await type('#item-0-set-0-reps', '5');
     $<HTMLButtonElement>('button[type=submit]').click();
     await fixture.whenStable();
 
@@ -195,12 +202,15 @@ describe('WorkoutEditorPage', () => {
     http.expectOne('/api/exercises').flush(exercises);
     await settle();
 
-    await type('#item-2-reps', '12'); // the drop set: reps are what you managed
+    // The drop set: reps are what you managed.
+    for (const [set, reps] of ['12', '10', '7'].entries()) await type(`#item-2-set-${set}-reps`, reps);
     $<HTMLButtonElement>('button[type=submit]').click();
     await fixture.whenStable();
 
     const req = http.expectOne('/api/workouts');
     expect(req.request.body.programDayId).toBe('d22');
+    const set = (reps: number) => ({ reps, weightKg: null, durationMinutes: null });
+    expect(req.request.body.items[2]).toEqual({ name: 'Leg extensions', actual: {}, sets: [set(12), set(10), set(7)] });
     expect(req.request.body.items[3]).toEqual({ name: 'Cardio', actual: { durationMinutes: 20 } });
     req.flush({ ...req.request.body, id: 'w1', items: [], createdAt: '', updatedAt: '' });
     await settle();
@@ -216,7 +226,7 @@ describe('WorkoutEditorPage', () => {
     await fixture.whenStable();
     expect(el().querySelector('.plan')).toBeNull();
 
-    await type('#item-2-reps', '12');
+    for (const set of [0, 1, 2]) await type(`#item-2-set-${set}-reps`, '12');
     $<HTMLButtonElement>('button[type=submit]').click();
     await fixture.whenStable();
     const req = http.expectOne('/api/workouts');
@@ -279,14 +289,14 @@ describe('WorkoutEditorPage', () => {
     http.expectOne('/api/programs/days/d22').flush(programDay);
     http.expectOne('/api/exercises').flush(exercises);
     await settle();
-    await type('#item-0-weightKg', '80');
+    await type('#item-0-set-0-weightKg', '80');
     const ask = vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     $('#pick-other').click();
     await settle();
 
     chip('Push day').click();
     await settle();
-    expect($<HTMLInputElement>('#item-0-weightKg').value).toBe('80');
+    expect($<HTMLInputElement>('#item-0-set-0-weightKg').value).toBe('80');
 
     chip('Push day').click();
     await settle();
@@ -316,7 +326,7 @@ describe('WorkoutEditorPage', () => {
       if (i === 0) await click('Not a program day');
     }
 
-    await type('#item-2-reps', '12');
+    for (const set of [0, 1, 2]) await type(`#item-2-set-${set}-reps`, '12');
     $<HTMLButtonElement>('button[type=submit]').click();
     await fixture.whenStable();
     const req = http.expectOne('/api/workouts');
@@ -378,32 +388,82 @@ describe('WorkoutEditorPage', () => {
     expect($<HTMLInputElement>('#item-0-name').value).toBe('Push-ups');
   });
 
-  it('leaves numbers empty that differed between the sets of a focus mode workout', async () => {
+  it('repeats a focus mode workout set by set', async () => {
     await setup({}, { recent: [{ id: 'w4', name: 'Legs', date: localDate() }] });
     await settle();
     chip('Legs').click();
+    const set = (reps: number, weightKg: number) => ({ reps, weightKg, durationMinutes: null });
     http.expectOne('/api/workouts/w4').flush({
       id: 'w4', name: 'Legs', type: 'Gym', routineId: null, perSet: true,
       items: [
-        { id: 'a', name: 'Squat', actual: { sets: 3, reps: 10, weightKg: 80 } },
-        { id: 'b', name: 'Leg press', actual: { sets: 2, reps: null, weightKg: 100 } },
-        { id: 'c', name: 'Leg curl', actual: { sets: 2, reps: 12, weightKg: 30 } },
-      ],
-    });
-    await settle();
-    const set = (reps: number, weightKg: number) => ({ reps, weightKg, durationMinutes: null });
-    http.expectOne('/api/workouts/w4/focus').flush({
-      entries: [
-        { id: 'a', sets: [set(10, 40), set(10, 60), set(10, 80)] },
-        { id: 'b', sets: [set(10, 100), set(8, 100)] },
-        { id: 'c', sets: [set(12, 30), set(12, 30)] },
+        { id: 'a', name: 'Squat', actual: { sets: 3, reps: 10, weightKg: 80 }, sets: [set(10, 40), set(10, 60), set(10, 80)] },
+        { id: 'b', name: 'Leg curl', actual: { sets: 2, reps: 12, weightKg: 30 }, sets: [set(12, 30), set(12, 30)] },
+        { id: 'c', name: 'Cardio', actual: { sets: null, reps: null, durationMinutes: 20 }, sets: [{ reps: null, weightKg: null, durationMinutes: 20 }] },
       ],
     });
     await settle();
 
-    const row = (i: number) => ['sets', 'reps', 'weightKg'].map((f) => $<HTMLInputElement>(`#item-${i}-${f}`).value);
-    expect([0, 1, 2].map(row)).toEqual([['3', '10', ''], ['2', '', '100'], ['2', '12', '30']]);
-    expect(text()).toContain('Some sets had different reps or weights last time');
+    expect([0, 1, 2].map(setsOf)).toEqual([['10 × 40', '10 × 60', '10 × 80'], ['12 × 30', '12 × 30'], []]);
+    expect($<HTMLInputElement>('#item-2-durationMinutes').value).toBe('20');
+  });
+
+  it('logs different reps per set: a new set starts like the last one', async () => {
+    await setup();
+    await settle();
+    await type('#item-0-name', 'Squat');
+    await type('#item-0-set-0-reps', '10');
+    await type('#item-0-set-0-weightKg', '42,5');
+    await click('+ Add set');
+    await click('+ Add set');
+    await click('+ Add set');
+    expect(setsOf(0)).toEqual(['10 × 42.5', '10 × 42.5', '10 × 42.5', '10 × 42.5']);
+    $('[aria-label="Remove set 4 of exercise 1"]').click();
+    await settle();
+    await type('#item-0-set-1-reps', '8');
+    await type('#item-0-set-2-reps', '');
+
+    $<HTMLButtonElement>('button[type=submit]').click();
+    await settle();
+    expect($('.sets').textContent).toContain('Required');
+    http.expectNone('/api/workouts');
+
+    await type('#item-0-set-2-reps', '6');
+    $<HTMLButtonElement>('button[type=submit]').click();
+    await fixture.whenStable();
+    const req = http.expectOne('/api/workouts');
+    const set = (reps: number) => ({ reps, weightKg: 42.5, durationMinutes: null });
+    expect(req.request.body.items).toEqual([{ name: 'Squat', actual: {}, sets: [set(10), set(8), set(6)] }]);
+    req.flush({ ...req.request.body, id: 'w1' });
+    await settle();
+  });
+
+  it('logs cardio with only a duration, and a run with a comma', async () => {
+    await setup();
+    await settle();
+    await type('#item-0-name', 'Bike');
+    await type('#item-0-durationMinutes', '12,5');
+    $<HTMLButtonElement>('button[type=submit]').click();
+    await fixture.whenStable();
+    let req = http.expectOne('/api/workouts');
+    expect(req.request.body.items).toEqual([{ name: 'Bike', actual: { durationMinutes: 12.5 } }]);
+    req.flush(null, { status: 500, statusText: 'Broken' });
+    await settle();
+
+    $<HTMLInputElement>('input[type=radio][value=Running], .type-option:nth-child(3) input').click();
+    await settle();
+    expect(el().querySelector('.sets')).toBeNull();
+    await type('#item-0-distanceKm', 'far');
+    $<HTMLButtonElement>('button[type=submit]').click();
+    await settle();
+    expect(text()).toContain('Enter a number');
+
+    await type('#item-0-distanceKm', '21,22');
+    $<HTMLButtonElement>('button[type=submit]').click();
+    await fixture.whenStable();
+    req = http.expectOne('/api/workouts');
+    expect(req.request.body.items).toEqual([{ name: 'Bike', actual: { distanceKm: 21.22, durationMinutes: 12.5 } }]);
+    req.flush({ ...req.request.body, id: 'w1' });
+    await settle();
   });
 
   it('suggests the weights from last time for a program day', async () => {
@@ -416,8 +476,7 @@ describe('WorkoutEditorPage', () => {
     http.expectOne('/api/exercises').flush(exercises);
     await settle();
 
-    const weight = (row: number) => $<HTMLInputElement>(`#item-${row}-weightKg`).value;
-    expect([0, 1, 2, 3].map(weight)).toEqual(['', '', '42.5', '']);
+    expect([0, 2, 3].map(setsOf)).toEqual([Array(4).fill('10 × '), Array(3).fill(' × 42.5'), []]);
     expect(text()).toContain('Weights are from last time.');
   });
 
@@ -427,8 +486,8 @@ describe('WorkoutEditorPage', () => {
     http.expectOne('/api/routines/r1').flush(routine);
     http.expectOne('/api/exercises').flush(exercises);
     await settle();
-    expect($<HTMLInputElement>('#item-0-weightKg').value).toBe('65');
-    expect($<HTMLInputElement>('#item-1-weightKg').value).toBe('');
+    expect($<HTMLInputElement>('#item-0-set-0-weightKg').value).toBe('65');
+    expect($<HTMLInputElement>('#item-1-set-0-weightKg').value).toBe('');
 
     http.verify();
     TestBed.resetTestingModule();
@@ -436,7 +495,7 @@ describe('WorkoutEditorPage', () => {
     http.expectOne('/api/routines/r1').flush(routine);
     http.expectOne('/api/exercises').flush(null, { status: 500, statusText: 'Broken' });
     await settle();
-    expect($<HTMLInputElement>('#item-0-weightKg').value).toBe('60'); // the plan
+    expect($<HTMLInputElement>('#item-0-set-0-weightKg').value).toBe('60'); // the plan
     expect(text()).not.toContain('Weights are from last time.');
   });
 
@@ -487,8 +546,7 @@ describe('WorkoutEditorPage', () => {
     await setup();
     await settle();
     await type('#item-0-name', 'Squat');
-    await type('#item-0-sets', '5');
-    await type('#item-0-reps', '5');
+    await type('#item-0-set-0-reps', '5');
     $<HTMLButtonElement>('button[type=submit]').click();
     await fixture.whenStable();
 
@@ -498,7 +556,7 @@ describe('WorkoutEditorPage', () => {
     await settle();
   });
 
-  it('opens workouts logged set by set in focus mode', async () => {
+  it('opens workouts logged in focus mode there', async () => {
     TestBed.configureTestingModule({
       imports: [WorkoutEditorPage],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],

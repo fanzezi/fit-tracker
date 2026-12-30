@@ -20,18 +20,15 @@
       </div>
       <div class="inputs">
         @for (k of kinds; track k.kind) {
-          @let r = range(k.kind);
           <div class="field">
             <label [for]="'m-' + k.kind">{{ k.label }} <span class="unit">({{ unit(k.kind) }})</span></label>
             <input
               [id]="'m-' + k.kind"
-              type="number"
+              type="text"
               inputmode="decimal"
-              step="0.1"
-              [min]="r.min"
-              [max]="r.max"
-              [value]="drafts()[k.kind] ?? ''"
-              (input)="setDraft(k.kind, $event)"
+              appDecimal
+              [decimal]="drafts()[k.kind] ?? null"
+              (decimalChange)="setDraft(k.kind, $event ?? null)"
               [attr.aria-invalid]="!!errors()[k.kind]"
               [attr.aria-describedby]="k.hint ? 'm-hint-' + k.kind : null"
             />

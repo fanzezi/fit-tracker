@@ -8,6 +8,7 @@ import { fromFeetInches, heightError } from '../../profile/height';
 import { measurementRange, measurementToApi, problemMessage } from '../../profile/measurements/measurement.models';
 import { squarePhoto } from '../../profile/photo';
 import { Avatar } from '../../shared/avatar';
+import { DecimalInput } from '../../shared/decimal-input';
 import { DistanceUnit, WeightUnit, units, weightUnit } from '../../shared/units';
 
 type Step = 'you' | 'units' | 'body';
@@ -20,7 +21,7 @@ const STEPS: Step[] = ['you', 'units', 'body'];
  */
 @Component({
   selector: 'app-welcome',
-  imports: [Avatar],
+  imports: [Avatar, DecimalInput],
   templateUrl: './welcome.html',
   styleUrl: './welcome.scss',
 })
@@ -57,11 +58,6 @@ export class WelcomePage {
   protected readonly inches = signal<number | null>(null);
   protected readonly birthDate = signal('');
   protected readonly bodyWeight = signal<number | null>(null);
-
-  protected read(event: Event): number | null {
-    const value = (event.target as HTMLInputElement).value;
-    return value === '' ? null : Number(value);
-  }
 
   protected text(event: Event): string {
     return (event.target as HTMLInputElement).value;

@@ -126,19 +126,16 @@
                 <span class="set-no" aria-hidden="true">{{ e.sets.length + 1 }}</span>
                 @if (timed()) {
                   <label class="num">
-                    <input id="draft-minutes" type="number" inputmode="decimal" min="0.5" step="0.5"
-                           [value]="draftMinutes()" (input)="draftMinutes.set(read($event))" aria-label="Minutes" />
+                    <input id="draft-minutes" type="text" inputmode="decimal" appDecimal [(decimal)]="draftMinutes" aria-label="Minutes" />
                     <span>min</span>
                   </label>
                 } @else {
                   <label class="num">
-                    <input id="draft-reps" type="number" inputmode="numeric" min="1" step="1"
-                           [value]="draftReps()" (input)="draftReps.set(read($event))" aria-label="Reps" />
+                    <input id="draft-reps" type="text" inputmode="numeric" appDecimal [(decimal)]="draftReps" aria-label="Reps" />
                     <span>reps</span>
                   </label>
                   <label class="num">
-                    <input id="draft-kg" type="number" inputmode="decimal" min="0" step="0.5"
-                           [value]="draftKg()" (input)="draftKg.set(read($event))" [attr.aria-label]="'Weight in ' + weightUnit()" />
+                    <input id="draft-kg" type="text" inputmode="decimal" appDecimal [(decimal)]="draftKg" [attr.aria-label]="'Weight in ' + weightUnit()" />
                     <span>{{ weightUnit() }}</span>
                   </label>
                 }

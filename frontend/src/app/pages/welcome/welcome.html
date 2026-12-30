@@ -55,10 +55,10 @@
               <legend>Height</legend>
               <div class="pair">
                 <label class="visually-hidden" for="welcome-ft">Feet</label>
-                <input id="welcome-ft" type="number" inputmode="numeric" min="1" max="9" [value]="feet() ?? ''" (input)="feet.set(read($event))" />
+                <input id="welcome-ft" type="text" inputmode="numeric" appDecimal [(decimal)]="feet" />
                 <span>ft</span>
                 <label class="visually-hidden" for="welcome-in">Inches</label>
-                <input id="welcome-in" type="number" inputmode="decimal" min="0" max="11.9" step="0.5" [value]="inches() ?? ''" (input)="inches.set(read($event))" />
+                <input id="welcome-in" type="text" inputmode="decimal" appDecimal [(decimal)]="inches" />
                 <span>in</span>
               </div>
             </fieldset>
@@ -66,7 +66,7 @@
             <div class="field">
               <label for="welcome-cm">Height</label>
               <div class="pair">
-                <input id="welcome-cm" type="number" inputmode="decimal" min="50" max="275" step="0.5" [value]="cm() ?? ''" (input)="cm.set(read($event))" />
+                <input id="welcome-cm" type="text" inputmode="decimal" appDecimal [(decimal)]="cm" />
                 <span>cm</span>
               </div>
             </div>
@@ -74,8 +74,7 @@
           <div class="field">
             <label for="welcome-weight">Weight today</label>
             <div class="pair">
-              <input id="welcome-weight" type="number" inputmode="decimal" step="0.1" [min]="weightRange().min" [max]="weightRange().max"
-                     [value]="bodyWeight() ?? ''" (input)="bodyWeight.set(read($event))" />
+              <input id="welcome-weight" type="text" inputmode="decimal" appDecimal [(decimal)]="bodyWeight" />
               <span>{{ weightUnit() }}</span>
             </div>
           </div>

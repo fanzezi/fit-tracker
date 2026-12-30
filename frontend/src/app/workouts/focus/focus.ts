@@ -2,6 +2,7 @@ import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
+import { DecimalInput } from '../../shared/decimal-input';
 import { formatShortDate } from '../../shared/format';
 import { weightForForm, weightFromForm, weightIn, weightUnit } from '../../shared/units';
 import { FocusService } from '../focus.service';
@@ -14,7 +15,7 @@ import { FocusEntry, FocusWorkout, SetLog, describeSet } from '../workout.models
  */
 @Component({
   selector: 'app-focus',
-  imports: [RouterLink],
+  imports: [RouterLink, DecimalInput],
   templateUrl: './focus.html',
   styleUrl: './focus.scss',
 })
@@ -131,11 +132,6 @@ export class FocusPage implements OnInit {
     this.draftMinutes.set(e.plan.durationMinutes ?? lastHere?.durationMinutes ?? null);
   }
 
-  protected read(event: Event): number | null {
-    const value = (event.target as HTMLInputElement).value;
-    return value === '' ? null : Number(value);
-  }
-
   protected logSet(): void {
     const e = this.entry();
     if (!e) return;
@@ -150,7 +146,7 @@ export class FocusPage implements OnInit {
       const typed = this.draftKg();
       const max = Math.round(weightIn(1000));
       if (reps == null || !Number.isInteger(reps) || reps < 1 || reps > 500) return this.inputError.set('Enter reps (1–500).');
-      if (typed != null && (typed < 0 || typed > max)) return this.inputError.set(`Weight must be between 0 and ${max} ${weightUnit()}.`);
+      if (typed != null && !(typed >= 0 && typed <= max)) return this.inputError.set(`Weight must be between 0 and ${max} ${weightUnit()}.`);
       set = { reps, weightKg: typed == null ? null : weightFromForm(typed, this.prefilledKg), durationMinutes: null };
     }
 

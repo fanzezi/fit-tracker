@@ -210,8 +210,11 @@ A **routine** is a plan; a **workout** is what you actually did on a given day.
   on a routine (prefills its exercises and planned numbers so you only change what differed),
   or "+ Log on this day" in the calendar. Several workouts per day are fine.
   Today and Yesterday set the day, and one tap fills in the rest: the next program day, a workout from the last 30
-  days (with the numbers you did then; reps or weights that differed between sets stay empty) or a routine. Program days and routines get the weight you used last time,
+  days (with the numbers you did then) or a routine. Program days and routines get the weight you used last time,
   the same one focus mode suggests. Without a name it is called after its type ("Gym workout").
+  Gym exercises have a row per set, so reps and weight can differ; "+ Add set" copies the last row. Sets that are all the
+  same are saved as one line (`actual`: 4 × 8 × 60 kg), others one by one (`sets`, with `actual` as the summary).
+- **Number boxes** take a comma or a point (`shared/decimal-input.ts`), whatever the browser's language.
 - **A workout keeps its own copy** of names and numbers (`session_entries`, jsonb `actual`),
   so editing or deleting the routine later never rewrites history (the link just becomes empty).
 - **Home** (`/dashboard`, the start page) keeps to what's next and what keeps you going:

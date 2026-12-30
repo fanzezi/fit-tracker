@@ -50,8 +50,48 @@
         </div>
       </div>
 
+      @if (perSet()) {
+        @let rows = item.controls.rows;
+        @if (rows.length) {
+          <div class="set-row set-head" aria-hidden="true">
+            <span>Set</span>
+            @for (f of setFields; track f) {
+              @let info = fieldInfo(f);
+              <span>{{ info.label }}@if (info.unit) {&ngsp;<span class="unit">({{ info.unit }})</span>}</span>
+            }
+          </div>
+          <ol class="sets">
+            @for (row of rows.controls; track row; let n = $index) {
+              <li class="set-row" [formGroup]="row">
+                <span class="set-number" aria-hidden="true">{{ n + 1 }}</span>
+                @for (f of setFields; track f) {
+                  @let info = fieldInfo(f);
+                  <div class="field">
+                    <input
+                      type="text"
+                      [attr.inputmode]="f === 'reps' ? 'numeric' : 'decimal'"
+                      appDecimal
+                      [id]="'item-' + i + '-set-' + n + '-' + f"
+                      [formControlName]="f"
+                      [attr.aria-label]="'Set ' + (n + 1) + ' ' + info.label.toLowerCase() + (info.unit ? ' in ' + info.unit : '')"
+                    />
+                    @if (setError(i, n, f); as e) {
+                      <span class="error">{{ e }}</span>
+                    }
+                  </div>
+                }
+                <button type="button" class="btn icon" (click)="removeSet(i, n)" [attr.aria-label]="'Remove set ' + (n + 1) + ' of exercise ' + (i + 1)">✕</button>
+              </li>
+            }
+          </ol>
+        }
+        <button type="button" class="btn add-set" (click)="addSet(i)" [disabled]="rows.length >= maxSets" [attr.aria-label]="'Add a set to exercise ' + (i + 1)">
+          + Add set
+        </button>
+      }
+
       <div class="targets">
-        @for (f of typeInfo().fields; track f) {
+        @for (f of fields(); track f) {
           @let info = fieldInfo(f);
           <div class="field target">
             <label [for]="'item-' + i + '-' + f">
@@ -61,13 +101,11 @@
               }
             </label>
             <input
-              type="number"
-              inputmode="decimal"
+              type="text"
+              [attr.inputmode]="f === 'sets' || f === 'reps' ? 'numeric' : 'decimal'"
+              appDecimal
               [id]="'item-' + i + '-' + f"
               [formControlName]="f"
-              [min]="info.min"
-              [max]="info.max"
-              [step]="info.step"
             />
             @if (fieldError(i, f); as e) {
               <span class="error">{{ e }}</span>

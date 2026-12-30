@@ -66,12 +66,12 @@
             <label for="challenge-target">How much <span class="unit">({{ info[c.metric].inputUnit() }})</span></label>
             <input
               id="challenge-target"
-              type="number"
+              type="text"
               inputmode="decimal"
-              min="0"
-              [step]="info[c.metric].step"
-              [value]="c.value ?? ''"
-              (input)="setCustomValue($any($event.target).value)"
+              appDecimal
+              [thousands]="c.metric === 'VolumeKg'"
+              [decimal]="c.value"
+              (decimalChange)="setCustomValue($event ?? null)"
             />
           </div>
           <button type="submit" class="btn primary" [disabled]="saving()">Go for it</button>
