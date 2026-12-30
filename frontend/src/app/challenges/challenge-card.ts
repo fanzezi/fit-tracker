@@ -6,6 +6,7 @@ import { AchievementService } from '../achievements/achievement.service';
 import { localDate } from '../mood/mood.models';
 import { problemMessage } from '../profile/measurements/measurement.models';
 import { ConfirmService } from '../shared/confirm/confirm.service';
+import { DecimalInput } from '../shared/decimal-input';
 import { formatShortDate } from '../shared/format';
 import {
   CHALLENGE_METRICS,
@@ -27,7 +28,7 @@ import {
  */
 @Component({
   selector: 'app-challenge-card',
-  imports: [Icon],
+  imports: [Icon, DecimalInput],
   templateUrl: './challenge-card.html',
   styleUrl: './challenge-card.scss',
 })
@@ -104,8 +105,8 @@ export class ChallengeCard {
     this.custom.set({ metric, value: null });
   }
 
-  protected setCustomValue(raw: string): void {
-    this.custom.update((c) => c && { ...c, value: raw === '' ? null : Number(raw) });
+  protected setCustomValue(value: number | null): void {
+    this.custom.update((c) => c && { ...c, value });
   }
 
   protected async saveCustom(): Promise<void> {

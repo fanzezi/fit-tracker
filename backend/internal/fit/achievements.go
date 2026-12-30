@@ -100,7 +100,7 @@ func ComputeAchievements(data AchievementData, today Date) []Achievement {
 		AchieveDistanceKm:        runningTotal(workouts, (*Workout).DistanceKm),
 		AchieveVolumeKg:          runningTotal(workouts, (*Workout).VolumeKg),
 		AchieveMinutes:           runningTotal(workouts, (*Workout).Minutes),
-		AchieveFocusWorkouts:     runningTotal(workouts, flag((*Workout).SetBySet)),
+		AchieveFocusWorkouts:     runningTotal(workouts, flag((*Workout).FromFocusMode)),
 		AchieveProgramWorkouts:   runningTotal(workouts, flag(func(w *Workout) bool { return w.ProgramDayID != nil })),
 		AchieveStreakDays:        bestRun(days, 1, func(d Date) Date { return d }),
 		AchieveActiveWeeks:       bestRun(days, 7, Date.StartOfWeek),

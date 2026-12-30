@@ -174,7 +174,7 @@ const (
 	AchieveGoalStreak      // weeks in a row one goal was reached (best)
 	AchieveProgramWorkouts // workouts done as a program day
 	AchieveProgramsCompleted
-	AchieveFocusWorkouts // workouts logged set by set
+	AchieveFocusWorkouts // workouts logged in focus mode
 	AchieveMoodDays
 	AchieveMoodStreak // days in a row with a mood check-in (best)
 	AchieveWeekends   // weekends with a workout on both Saturday and Sunday

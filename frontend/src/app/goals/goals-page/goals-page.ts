@@ -8,6 +8,7 @@ import { firstValueFrom } from 'rxjs';
 import { AchievementService } from '../../achievements/achievement.service';
 import { localDate } from '../../mood/mood.models';
 import { ROUTINE_TYPES, RoutineType } from '../../routines/routine.models';
+import { DecimalInput } from '../../shared/decimal-input';
 import { serverErrorMap } from '../../shared/server-errors';
 import { GoalProgress } from '../goal-progress/goal-progress';
 import { GOAL_METRICS, GOAL_METRIC_LIST, Goal, GoalMetric, SaveGoalRequest, goalMetricInfo, goalTitle, typesFor } from '../goal.models';
@@ -16,7 +17,7 @@ import { distanceForForm, distanceFromForm } from '../../shared/units';
 /** Your weekly goals: add, change and remove them, and look back at ended ones. */
 @Component({
   selector: 'app-goals-page',
-  imports: [Icon, ReactiveFormsModule, GoalProgress],
+  imports: [Icon, ReactiveFormsModule, GoalProgress, DecimalInput],
   templateUrl: './goals-page.html',
   styleUrl: './goals-page.scss',
 })
@@ -103,7 +104,7 @@ export class GoalsPage {
   protected async save(): Promise<void> {
     if (this.saving()) return;
     const { metric, type, target, endDate } = this.form.getRawValue();
-    if (target === null) {
+    if (target === null || Number.isNaN(target)) {
       this.errors.set({ target: 'Enter a number.' });
       return;
     }

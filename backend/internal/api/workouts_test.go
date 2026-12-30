@@ -132,6 +132,31 @@ func TestWorkouts(t *testing.T) {
 	b.do("GET", path, nil).is(http.StatusNotFound)
 }
 
+// Sets that differ are logged one by one, also outside focus mode.
+func TestWorkoutWithDifferentSets(t *testing.T) {
+	t.Parallel()
+	b := newUser(t, "Different sets")
+	press := func(actual object, sets ...object) object {
+		return with(gymWorkout("2024-02-10"), object{"items": []object{{"name": "Press", "actual": actual, "sets": sets}}})
+	}
+	created := b.add("/api/workouts", press(object{"durationMinutes": 15},
+		object{"reps": 10, "weightKg": 50}, object{"reps": 8, "weightKg": 52.5}, object{"reps": 6}))
+	path := "/api/workouts/" + created.text("id")
+	saved := b.get(path).has(`[false]`, "perSet") // edited in the form
+	same(t, "reps", each(saved.list("items", 0, "sets"), "reps"), `[10,8,6]`)
+	same(t, "summary", saved.at("items", 0, "actual"), `{"distanceKm":null,"durationMinutes":15,"reps":null,"sets":3,"weightKg":52.5}`)
+	same(t, "volume", each(b.get("/api/workouts?from=2024-02-10&to=2024-02-10").list(), "volumeKg"), `[920]`)
+
+	b.do("PUT", path, press(object{}, object{"reps": 12, "weightKg": 50}, object{"reps": 9, "weightKg": 50})).is(http.StatusOK)
+	same(t, "changed", each(b.get(path).list("items", 0, "sets"), "reps"), `[12,9]`)
+	b.do("PUT", path, press(object{"sets": 3, "reps": 5})).is(http.StatusOK) // back to one line
+	same(t, "one line", b.get(path).at("items", 0, "sets"), `[]`)
+
+	b.do("POST", "/api/workouts", press(object{}, object{"reps": 5}, object{"weightKg": 50}, object{"reps": 501})).
+		complains("items[0].sets[1]", "items[0].sets[2].reps")
+	b.do("POST", "/api/workouts", with(press(object{"durationMinutes": 5}, object{"reps": 5}), object{"type": "Yoga"})).complains("items[0].sets")
+}
+
 func TestDeletingTheRoutineKeepsTheWorkout(t *testing.T) {
 	t.Parallel()
 	b := newUser(t, "Keeper")
@@ -407,7 +432,7 @@ func TestFocusSetBySet(t *testing.T) {
 	// Volume counts each set: 8 × 60 + 10 × 55 + 12 × 50.
 	same(t, "volume", each(b.get("/api/workouts?from=2024-06-03&to=2024-06-03").list(), "volumeKg"), `[1630]`)
 
-	// The form would lose the sets, so it can't change this workout. Focus mode still can.
+	// The form would lose the plan, so it can't change this workout. Focus mode still can.
 	b.do("PUT", path, gymWorkout("2024-06-03")).is(http.StatusConflict)
 	b.saveSets(b.get(path+"/focus").has(`[false]`, "inProgress"), path, 0, object{"reps": 9, "weightKg": 60}).is(http.StatusOK)
 }

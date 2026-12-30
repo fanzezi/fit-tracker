@@ -27,6 +27,7 @@ func (e Errors) Add(field, format string, args ...any) {
 type ExerciseInput struct {
 	Name   string
 	Values Target
+	Sets   []Set // logged one by one, instead of the sets, reps and weight in Values
 }
 
 type field struct {
@@ -97,9 +98,16 @@ func (e Errors) CheckExercises(kind RoutineType, items []ExerciseInput, valuesKe
 			}
 		}
 
+		if len(item.Sets) > 0 {
+			if kind != Gym && kind != Other {
+				e.Add(prefix+".sets", "Not used for %s workouts.", kind)
+			}
+			e.CheckSets(item.Sets, prefix)
+		}
+
 		v := item.Values
 		switch {
-		case kind == Gym && v.DurationMinutes == nil: // a timed exercise needs no sets or reps
+		case kind == Gym && v.DurationMinutes == nil && len(item.Sets) == 0: // a timed exercise needs no sets or reps
 			if v.Sets == nil {
 				e.Add(numbers+".sets", "Sets are required.")
 			}

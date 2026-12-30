@@ -21,6 +21,8 @@ export interface WorkoutItem {
   name: string;
   /** What was actually done (same fields as a routine target). */
   actual: Target;
+  /** Set by set, when it was logged like that; `actual` is then a summary. */
+  sets: SetLog[];
 }
 
 export interface WorkoutDetail {
@@ -35,7 +37,7 @@ export interface WorkoutDetail {
   updatedAt: string;
   /** The program day this workout completes, if any. */
   programDayId: string | null;
-  /** Logged set by set: edited in focus mode, not in the form. */
+  /** Logged in focus mode: edited there, not in the form. */
   perSet: boolean;
   inProgress: boolean;
   /** Personal records this workout set. */
@@ -48,7 +50,8 @@ export interface SaveWorkoutRequest {
   name: string;
   type: RoutineType;
   notes: string | null;
-  items: { name: string; actual: Target }[];
+  /** `sets` when they differed; `actual` then only has the time and distance. */
+  items: { name: string; actual: Target; sets?: SetLog[] }[];
   programDayId: string | null;
 }
 

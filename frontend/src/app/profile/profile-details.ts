@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { AuthService, User } from '../core/auth.service';
 import { localDate } from '../mood/mood.models';
+import { DecimalInput } from '../shared/decimal-input';
 import { formatNumber } from '../shared/format';
 import { DistanceUnit, WeightUnit, units } from '../shared/units';
 import { fromFeetInches, heightError, toFeetInches } from './height';
@@ -29,6 +30,7 @@ export function bmiRange(value: number): string {
 /** Height, birthday and units, what they give (age, BMI), and downloading your data. */
 @Component({
   selector: 'app-profile-details',
+  imports: [DecimalInput],
   template: `
     <section class="card details-card" aria-labelledby="details-title">
       <h2 id="details-title">Details and units</h2>
@@ -39,10 +41,10 @@ export function bmiRange(value: number): string {
             <legend>Height</legend>
             <div class="pair">
               <label class="visually-hidden" for="height-ft">Feet</label>
-              <input id="height-ft" type="number" inputmode="numeric" min="1" max="9" [value]="feet() ?? ''" (input)="feet.set(read($event))" />
+              <input id="height-ft" type="text" inputmode="numeric" appDecimal [(decimal)]="feet" />
               <span>ft</span>
               <label class="visually-hidden" for="height-in">Inches</label>
-              <input id="height-in" type="number" inputmode="decimal" min="0" max="11.9" step="0.5" [value]="inches() ?? ''" (input)="inches.set(read($event))" />
+              <input id="height-in" type="text" inputmode="decimal" appDecimal [(decimal)]="inches" />
               <span>in</span>
             </div>
           </fieldset>
@@ -50,7 +52,7 @@ export function bmiRange(value: number): string {
           <div class="field height">
             <label for="height-cm">Height</label>
             <div class="pair">
-              <input id="height-cm" type="number" inputmode="decimal" min="50" max="275" step="0.5" [value]="cm() ?? ''" (input)="cm.set(read($event))" />
+              <input id="height-cm" type="text" inputmode="decimal" appDecimal [(decimal)]="cm" />
               <span>cm</span>
             </div>
           </div>
@@ -208,11 +210,6 @@ export class ProfileDetails {
     if (b !== null) list.push({ label: 'BMI', value: formatNumber(b), note: bmiRange(b) });
     return list;
   });
-
-  protected read(event: Event): number | null {
-    const value = (event.target as HTMLInputElement).value;
-    return value === '' ? null : Number(value);
-  }
 
   protected async save(): Promise<void> {
     const h = this.heightCm();

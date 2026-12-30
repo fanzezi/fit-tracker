@@ -180,6 +180,7 @@ type workoutItem struct {
 	ID     uuid.UUID  `json:"id"`
 	Name   string     `json:"name"`
 	Actual fit.Target `json:"actual"`
+	Sets   []fit.Set  `json:"sets"` // empty when it was logged as one line
 }
 
 type workoutDetail struct {
@@ -193,7 +194,7 @@ type workoutDetail struct {
 	CreatedAt    time.Time       `json:"createdAt"`
 	UpdatedAt    time.Time       `json:"updatedAt"`
 	ProgramDayID *uuid.UUID      `json:"programDayId"`
-	PerSet       bool            `json:"perSet"` // logged set by set: edit it in focus mode, not in the form
+	PerSet       bool            `json:"perSet"` // logged in focus mode: edit it there, not in the form
 	InProgress   bool            `json:"inProgress"`
 	Records      []fit.NewRecord `json:"records"` // personal records this workout set
 }
@@ -203,10 +204,10 @@ func (a *API) answerWorkout(c *call, status int, w *fit.Workout) error {
 	detail := workoutDetail{
 		ID: w.ID, Date: w.Date, Name: w.Name, Type: w.Type, RoutineID: w.RoutineID, Notes: w.Notes,
 		Items: make([]workoutItem, len(w.Entries)), CreatedAt: w.CreatedAt, UpdatedAt: w.UpdatedAt,
-		ProgramDayID: w.ProgramDayID, PerSet: w.SetBySet(), InProgress: w.InProgress, Records: []fit.NewRecord{},
+		ProgramDayID: w.ProgramDayID, PerSet: w.FromFocusMode(), InProgress: w.InProgress, Records: []fit.NewRecord{},
 	}
 	for i, e := range w.Entries {
-		detail.Items[i] = workoutItem{e.ID, e.Name, e.Actual}
+		detail.Items[i] = workoutItem{e.ID, e.Name, e.Actual, listOf(e.Sets)}
 	}
 	if !w.InProgress {
 		workouts, err := a.store.FinishedWorkouts(c.Context(), c.user)
@@ -277,6 +278,7 @@ type workoutForm struct {
 	Items     []struct {
 		Name   string
 		Actual fit.Target
+		Sets   []fit.Set // when the sets differed; then Actual only has the time and distance
 	}
 	ProgramDayID *uuid.UUID // the day of the program you follow that this workout completes, if any
 }
@@ -300,7 +302,7 @@ func (f *workoutForm) saveInto(c *call, tx *store.Store, w *fit.Workout) error {
 	}
 	items := make([]fit.ExerciseInput, len(f.Items))
 	for i, item := range f.Items {
-		items[i] = fit.ExerciseInput{Name: item.Name, Values: item.Actual}
+		items[i] = fit.ExerciseInput{Name: item.Name, Values: item.Actual, Sets: item.Sets}
 	}
 	errs.CheckExercises(f.Type, items, "actual")
 	if err := invalid(errs); err != nil {
@@ -311,7 +313,15 @@ func (f *workoutForm) saveInto(c *call, tx *store.Store, w *fit.Workout) error {
 	w.Date, w.RoutineID, w.Name, w.Type, w.Notes = f.Date, f.RoutineID, strings.TrimSpace(f.Name), f.Type, trimmed(f.Notes)
 	w.Entries = make([]fit.Entry, len(f.Items))
 	for i, item := range f.Items {
-		w.Entries[i] = fit.Entry{ID: fit.NewID(), Name: strings.TrimSpace(item.Name), Actual: item.Actual}
+		actual := item.Actual
+		if len(item.Sets) > 0 {
+			actual = fit.Summarize(item.Sets)
+			actual.DistanceKm = item.Actual.DistanceKm
+			if item.Actual.DurationMinutes != nil {
+				actual.DurationMinutes = item.Actual.DurationMinutes
+			}
+		}
+		w.Entries[i] = fit.Entry{ID: fit.NewID(), Name: strings.TrimSpace(item.Name), Actual: actual, Sets: item.Sets}
 	}
 	return tx.SaveWorkout(c.Context(), w)
 }
@@ -364,9 +374,9 @@ func (a *API) changeWorkout(c *call) error {
 		if workout, err = tx.WorkoutForUpdate(c.Context(), c.user, id); err != nil {
 			return err
 		}
-		if workout.InProgress || workout.SetBySet() {
-			// The form only knows one line per exercise; these are edited in focus mode.
-			return refuse(http.StatusConflict, "This workout is logged set by set. Edit it in focus mode.")
+		if workout.InProgress || workout.FromFocusMode() {
+			// The form doesn't know the plan, supersets and drop sets; these are edited in focus mode.
+			return refuse(http.StatusConflict, "This workout was logged in focus mode. Edit it there.")
 		}
 		workout.UpdatedAt = fit.Now()
 		return form.saveInto(c, tx, workout)

@@ -63,6 +63,43 @@
   }
 }
 
+// One row per set: number, reps, weight, remove.
+.sets {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.set-row {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) minmax(0, 1fr) 2.5rem;
+  align-items: start;
+  gap: 0.6rem;
+  max-width: 28rem;
+}
+
+.set-head {
+  margin: 0.75rem 0 0.35rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.set-number {
+  padding-top: 0.65rem;
+  color: var(--muted);
+  font-weight: 600;
+  text-align: center;
+}
+
+.add-set {
+  margin-top: 0.6rem;
+  padding: 0.45rem 0.95rem;
+  font-size: 0.9rem;
+}
+
 .unit {
   font-weight: 400;
 }

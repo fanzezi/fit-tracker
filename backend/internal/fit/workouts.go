@@ -65,9 +65,10 @@ func (w *Workout) Minutes() Num {
 	return w.total(func(e *Entry) Num { return orZero(e.Actual.DurationMinutes) })
 }
 
-// SetBySet tells whether the workout was logged in focus mode.
-func (w *Workout) SetBySet() bool {
-	return slices.ContainsFunc(w.Entries, func(e Entry) bool { return len(e.Sets) > 0 })
+// FromFocusMode tells whether the workout was logged in focus mode. Sets alone don't say so: the form can also
+// log them one by one. But only focus mode keeps the plan next to them.
+func (w *Workout) FromFocusMode() bool {
+	return slices.ContainsFunc(w.Entries, func(e Entry) bool { return len(e.Sets) > 0 && e.Plan != Target{} })
 }
 
 // Summarize is the one-line summary of sets logged one by one: the number of sets, the reps (when every

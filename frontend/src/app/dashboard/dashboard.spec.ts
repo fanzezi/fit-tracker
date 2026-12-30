@@ -68,7 +68,7 @@ describe('DashboardPage', () => {
     type: 'Gym',
     routineId: null,
     notes: null,
-    items: [{ id: 'i1', name: 'Bench press', actual: { sets: 4, reps: 8, weightKg: 62.5 } }],
+    items: [{ id: 'i1', name: 'Bench press', actual: { sets: 4, reps: 8, weightKg: 62.5 }, sets: [] }],
     createdAt: '',
     updatedAt: '',
     programDayId: null,
@@ -122,7 +122,7 @@ describe('DashboardPage', () => {
   });
 
   it('shows the first exercises of a long last workout, and links to the rest', async () => {
-    const items = Array.from({ length: 7 }, (_, i) => ({ id: `i${i}`, name: `Exercise ${i + 1}`, actual: { sets: 3, reps: 10 } }));
+    const items = Array.from({ length: 7 }, (_, i) => ({ id: `i${i}`, name: `Exercise ${i + 1}`, actual: { sets: 3, reps: 10 }, sets: [] }));
     await setup({ stats, workouts: [pushDay], detail: { ...detail, items, records: [] } });
 
     expect(el().querySelectorAll('.last-items li').length).toBe(4);

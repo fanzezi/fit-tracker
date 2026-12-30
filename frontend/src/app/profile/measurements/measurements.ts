@@ -4,6 +4,7 @@ import { Component, computed, inject, linkedSignal, signal } from '@angular/core
 import { firstValueFrom } from 'rxjs';
 import { ChartPoint, ProgressChart } from '../../exercises/progress-chart/progress-chart';
 import { localDate } from '../../mood/mood.models';
+import { DecimalInput } from '../../shared/decimal-input';
 import { formatNumber, formatShortDate } from '../../shared/format';
 import {
   MEASUREMENT_KINDS,
@@ -30,7 +31,7 @@ function dayNumber(iso: string): number {
 /** Body measurements: latest of each with its change, a chart per kind, logging and the full list. */
 @Component({
   selector: 'app-measurements',
-  imports: [ProgressChart],
+  imports: [ProgressChart, DecimalInput],
   templateUrl: './measurements.html',
   styleUrl: './measurements.scss',
 })
@@ -41,7 +42,6 @@ export class MeasurementsCard {
 
   protected readonly kinds = MEASUREMENT_KINDS;
   protected readonly unit = measurementUnit;
-  protected readonly range = measurementRange;
   protected readonly date = (iso: string) => formatShortDate(iso);
   protected readonly today = localDate();
 
@@ -86,9 +86,8 @@ export class MeasurementsCard {
     this.logging.set(true);
   }
 
-  protected setDraft(kind: MeasurementKind, event: Event): void {
-    const raw = (event.target as HTMLInputElement).value;
-    this.drafts.update((d) => ({ ...d, [kind]: raw === '' ? null : Number(raw) }));
+  protected setDraft(kind: MeasurementKind, value: number | null): void {
+    this.drafts.update((d) => ({ ...d, [kind]: value }));
   }
 
   protected async save(): Promise<void> {

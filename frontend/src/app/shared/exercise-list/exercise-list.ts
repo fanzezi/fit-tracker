@@ -3,7 +3,11 @@ import { AbstractControl, FormArray, ReactiveFormsModule } from '@angular/forms'
 import { ExerciseSummary } from '../../exercises/exercise.models';
 import { ExerciseNames, suggestExercises } from '../../exercises/exercise-suggestions';
 import { ROUTINE_TYPES, RoutineType, TargetField, fieldInfo } from '../../routines/routine.models';
-import { ExerciseForm, MAX_EXERCISES, NAME_MAX, createExerciseForm } from '../exercise-form';
+import { DecimalInput } from '../decimal-input';
+import { ExerciseForm, MAX_EXERCISES, MAX_SETS, NAME_MAX, addSet, createExerciseForm, createLoggedExerciseForm } from '../exercise-form';
+
+/** Logged exercises have these per set. */
+const SET_FIELDS: TargetField[] = ['reps', 'weightKg'];
 
 /**
  * The editable list of exercises (name + numbers per type), with add / reorder / remove
@@ -13,7 +17,7 @@ import { ExerciseForm, MAX_EXERCISES, NAME_MAX, createExerciseForm } from '../ex
  */
 @Component({
   selector: 'app-exercise-list',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, DecimalInput],
   templateUrl: './exercise-list.html',
   styleUrl: './exercise-list.scss',
 })
@@ -28,6 +32,14 @@ export class ExerciseList {
   readonly valuesKey = input<'target' | 'actual'>('target');
 
   protected readonly typeInfo = computed(() => ROUTINE_TYPES[this.type()]);
+  /** What you did is logged per set, since the reps can differ; a plan is one line. */
+  protected readonly perSet = computed(() => this.valuesKey() === 'actual' && this.typeInfo().fields.includes('sets'));
+  protected readonly setFields = SET_FIELDS;
+  protected readonly maxSets = MAX_SETS;
+  /** The numbers for the exercise as a whole. */
+  protected readonly fields = computed(() =>
+    this.typeInfo().fields.filter((f) => !this.perSet() || (f !== 'sets' && !SET_FIELDS.includes(f))),
+  );
   /** Labels and limits per field, in the person's units. */
   protected readonly fieldInfo = fieldInfo;
   protected readonly maxItems = MAX_EXERCISES;
@@ -111,8 +123,8 @@ export class ExerciseList {
     control.setValue(name);
     control.markAsDirty();
     this.closeSuggestions();
-    const first = this.typeInfo().fields[0];
-    if (first) document.getElementById(`item-${row}-${first}`)?.focus();
+    const hasRows = this.perSet() && this.items().at(row).controls.rows.length > 0;
+    document.getElementById(hasRows ? `item-${row}-set-0-reps` : `item-${row}-${this.fields()[0]}`)?.focus();
   }
 
   private readonly changes = inject(ChangeDetectorRef);
@@ -133,7 +145,20 @@ export class ExerciseList {
 
   protected addItem(): void {
     if (this.items().length >= MAX_EXERCISES) return;
-    this.items().push(createExerciseForm(() => this.type()));
+    const create = this.valuesKey() === 'actual' ? createLoggedExerciseForm : createExerciseForm;
+    this.items().push(create(() => this.type()));
+  }
+
+  protected addSet(index: number): void {
+    const item = this.items().at(index);
+    addSet(item);
+    item.markAsDirty(); // Angular only does this for typing
+  }
+
+  protected removeSet(index: number, set: number): void {
+    const item = this.items().at(index);
+    item.controls.rows.removeAt(set);
+    item.markAsDirty();
   }
 
   protected removeItem(index: number): void {
@@ -180,18 +205,42 @@ export class ExerciseList {
     if (server) return server;
     if (!this.show(c)) return null;
 
-    const { min, max } = fieldInfo(field);
-    if (c.hasError('min') || c.hasError('max')) return `${min}–${max}`;
-    if (c.hasError('integer')) return 'Whole number';
+    const wrong = this.numberError(c, field);
+    if (wrong) return wrong;
     const missing = group.errors?.['missing'] as TargetField[] | undefined;
     if (missing?.includes(field)) return 'Required';
     return null;
   }
 
+  protected setError(index: number, set: number, field: TargetField): string | null {
+    const group = this.items().at(index);
+    const c = group.controls.rows.at(set).controls[field as 'reps' | 'weightKg'];
+    const key = `items[${index}].sets[${set}]`;
+    const server = this.server(`${key}.${field}`) ?? (field === 'reps' ? this.server(key) : undefined);
+    if (server) return server;
+    if (!this.show(c)) return null;
+    const wrong = this.numberError(c, field);
+    if (wrong) return wrong;
+    const missing = group.errors?.['missingReps'] as number[] | undefined;
+    return field === 'reps' && missing?.includes(set) ? 'Required' : null;
+  }
+
+  private numberError(c: AbstractControl, field: TargetField): string | null {
+    if (c.hasError('number')) return 'Enter a number';
+    const { min, max } = fieldInfo(field);
+    if (c.hasError('min') || c.hasError('max')) return `${min}–${max}`;
+    return c.hasError('integer') ? 'Whole number' : null;
+  }
+
   protected itemError(index: number): string | null {
-    const server = this.server(`items[${index}].${this.valuesKey()}`);
+    const item = `items[${index}]`;
+    const key = `${item}.${this.valuesKey()}`;
+    // Equal sets are sent as one line, so what is wrong with them is about all of them.
+    const setKeys = this.perSet() ? [`${item}.sets`, `${key}.sets`, `${key}.reps`, `${key}.weightKg`] : [];
+    const server = [key, ...setKeys].map((k) => this.server(k)).find((e) => e);
     if (server) return server;
     const group = this.items().at(index);
+    if (group.hasError('noSets') && this.submitted()) return 'Add a set, or a duration.';
     if (group.hasError('oneOf') && this.submitted()) return 'Set a distance, a duration, or both.';
     return null;
   }
