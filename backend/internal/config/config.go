@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/fanzezi/fit-tracker/backend/internal/api"
+	"github.com/fanzezi/fit-tracker/backend/internal/secret"
 )
 
 // PasswordKey is the local database's password, in the environment or in the .env file (which git ignores).
@@ -18,6 +19,9 @@ const PasswordKey = "FITTRACK_DB_PASSWORD"
 
 // InviteCodeKey is the code people need to make an account on the live site. Without it nobody can.
 const InviteCodeKey = "FITTRACK_INVITE_CODE"
+
+// EncryptionKey encrypts the Garmin keys people save: 32 random bytes in base64. Without it nobody can connect Garmin.
+const EncryptionKey = "FITTRACK_ENCRYPTION_KEY"
 
 // inviteCodeMinLength keeps the code too long to guess.
 const inviteCodeMinLength = 16
@@ -59,6 +63,10 @@ func Load(development bool) (Config, error) {
 			c.API.Passkeys.Origins = append(c.API.Passkeys.Origins, origin)
 		}
 	}
+	var err error
+	if c.API.Garmin, err = garminSettings(development); err != nil {
+		return Config{}, err
+	}
 	if code := c.API.InviteCode; code != "" && len(code) < inviteCodeMinLength {
 		return Config{}, fmt.Errorf("%s must have at least %d characters, so nobody can guess it", InviteCodeKey, inviteCodeMinLength)
 	}
@@ -66,6 +74,21 @@ func Load(development bool) (Config, error) {
 		return Config{}, errors.New("set DATABASE_URL, or start with -dev for development on this computer")
 	}
 	return c, nil
+}
+
+// garminSettings: in development the encryption key may also be in .env.
+func garminSettings(development bool) (g api.GarminSettings, err error) {
+	key := strings.TrimSpace(os.Getenv(EncryptionKey))
+	if key == "" && development {
+		key = fromEnvFile(".", EncryptionKey)
+	}
+	if key == "" {
+		return g, nil
+	}
+	if g.Box, err = secret.New(key); err != nil {
+		return g, fmt.Errorf("%s %w", EncryptionKey, err)
+	}
+	return g, nil
 }
 
 func setting(name, otherwise string) string {
@@ -79,7 +102,7 @@ func setting(name, otherwise string) string {
 func LocalDatabase(name, folder string) (string, error) {
 	password := os.Getenv(PasswordKey)
 	if password == "" {
-		password = fromEnvFile(folder)
+		password = fromEnvFile(folder, PasswordKey)
 	}
 	if password == "" {
 		return "", errors.New("no local database password: copy .env.example to .env in the project root and set " + PasswordKey)
@@ -88,8 +111,8 @@ func LocalDatabase(name, folder string) (string, error) {
 	return address.String(), nil
 }
 
-// fromEnvFile finds the password in the nearest .env file, in this folder or one above it.
-func fromEnvFile(folder string) string {
+// fromEnvFile finds a setting in the nearest .env file, in this folder or one above it.
+func fromEnvFile(folder, name string) string {
 	folder, err := filepath.Abs(folder)
 	if err != nil {
 		return ""
@@ -98,7 +121,7 @@ func fromEnvFile(folder string) string {
 		if file, err := os.Open(filepath.Join(folder, ".env")); err == nil {
 			defer file.Close()
 			for lines := bufio.NewScanner(file); lines.Scan(); {
-				if value, ok := strings.CutPrefix(strings.TrimSpace(lines.Text()), PasswordKey+"="); ok {
+				if value, ok := strings.CutPrefix(strings.TrimSpace(lines.Text()), name+"="); ok {
 					return strings.TrimSpace(value)
 				}
 			}

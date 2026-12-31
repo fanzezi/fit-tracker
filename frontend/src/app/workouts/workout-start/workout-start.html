@@ -136,6 +136,11 @@
       <h2 id="past-title">Already trained?</h2>
       <span class="muted">Write down a workout you did, today or earlier.</span>
     </div>
-    <a class="btn" routerLink="/workouts/new"><app-icon name="pencil" /> Log a past workout</a>
+    <div class="next-actions">
+      @if (garmin()) {
+        <a class="btn" routerLink="/garmin"><app-icon name="activity" /> Import from Garmin</a>
+      }
+      <a class="btn" routerLink="/workouts/new"><app-icon name="pencil" /> Log a past workout</a>
+    </div>
   </section>
 </div>

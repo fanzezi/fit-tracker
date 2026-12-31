@@ -1,0 +1,193 @@
+<div class="page-header">
+  <div>
+    <h1>Import from Garmin</h1>
+    <p class="intro">Your latest activities. Choose what goes into FitTrack.</p>
+  </div>
+</div>
+
+@if (showForm()) {
+  <section class="card connect" aria-labelledby="connect-title">
+    <h2 id="connect-title">{{ replacing() ? 'Use a new key' : 'Connect your Garmin' }}</h2>
+    <ol>
+      <li>
+        <a href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noopener noreferrer"
+          >Create a key in Garmin Connect</a
+        >, signed in with your own Garmin account.
+      </li>
+      <li>Copy the key and paste it here.</li>
+    </ol>
+    <form (ngSubmit)="connect()">
+      <div class="field">
+        <label for="garmin-key">Garmin key</label>
+        <input
+          id="garmin-key"
+          name="garmin-key"
+          type="password"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          [(ngModel)]="key"
+          [attr.aria-invalid]="!!keyError()"
+          aria-describedby="garmin-key-hint"
+        />
+        @if (keyError(); as message) {
+          <span class="error" role="alert">{{ message }}</span>
+        }
+      </div>
+      <p id="garmin-key-hint" class="muted">
+        Your key works like a password, so don't share it. FitTrack stores it encrypted, only for your account, and never
+        shows it again.
+      </p>
+      <div class="buttons">
+        <button type="submit" class="btn primary" [disabled]="connecting() || !key().trim()">
+          {{ connecting() ? 'Checking with Garmin…' : 'Connect' }}
+        </button>
+        @if (replacing()) {
+          <button type="button" class="btn" (click)="cancelReplacing()">Cancel</button>
+        }
+      </div>
+    </form>
+  </section>
+}
+
+@if (settings()?.connected) {
+  <section class="card automatic">
+    <label class="switch">
+      <input
+        #automaticBox
+        type="checkbox"
+        role="switch"
+        aria-describedby="automatic-hint"
+        [checked]="settings()?.automatic"
+        [disabled]="switching()"
+        (change)="setAutomatic(automaticBox)"
+      />
+      <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+      <span>Import new runs automatically</span>
+    </label>
+    <p id="automatic-hint" class="muted">
+      Runs from the day you turn this on are added when you open FitTrack. If you logged a workout that day, we ask first.
+    </p>
+    <div class="buttons">
+      <button type="button" class="btn small" (click)="replaceKey()">Use a new key</button>
+      <button type="button" class="btn small" (click)="disconnect()">Disconnect Garmin</button>
+    </div>
+    @if (switchError()) {
+      <div class="alert" role="alert">Couldn't save that. Please try again.</div>
+    }
+  </section>
+}
+
+<ul class="list" [attr.aria-busy]="loading()">
+  @for (activity of activities(); track activity.id) {
+    <li class="card row" [class.done]="activity.status !== 'new'">
+      <span class="icon" aria-hidden="true"><app-icon [name]="types[activity.type].icon" /></span>
+      <div class="info">
+        <span class="name">{{ activity.name }}</span>
+        <span class="muted">{{ shortDate(activity.date) }} · {{ activity.kind }}</span>
+        <span class="numbers">{{ describe(activity) }}</span>
+        @if (activity.status === 'new' && !activity.canImport) {
+          <span class="muted">
+            @if (activity.type === 'Gym') {
+              Garmin doesn't give your sets, so log this one in FitTrack.
+            } @else {
+              There's too little in this one to import.
+            }
+          </span>
+        }
+      </div>
+
+      <div class="actions">
+        @switch (activity.status) {
+          @case ('new') {
+            @if (activity.canImport) {
+              <button
+                type="button"
+                class="btn small primary"
+                [disabled]="busy()"
+                [attr.aria-label]="'Import ' + label(activity)"
+                (click)="import(activity)"
+              >
+                {{ busy() === activity.id ? 'Saving…' : 'Import' }}
+              </button>
+            }
+            <button
+              type="button"
+              class="btn small"
+              [disabled]="busy()"
+              [attr.aria-label]="'Skip ' + label(activity)"
+              (click)="skip(activity)"
+            >
+              Skip
+            </button>
+          }
+          @case ('skipped') {
+            <span class="status">Skipped</span>
+            <button
+              type="button"
+              class="btn small"
+              [disabled]="busy()"
+              [attr.aria-label]="'Undo skipping ' + label(activity)"
+              (click)="undo(activity)"
+            >
+              Undo
+            </button>
+          }
+          @default {
+            <a class="status good" [routerLink]="['/workouts', activity.workoutId]" [attr.aria-label]="'See the workout of ' + label(activity)">
+              <app-icon name="check" /> {{ activity.status === 'imported' ? 'Imported' : 'Already logged' }}
+            </a>
+            @if (activity.status === 'linked') {
+              <button
+                type="button"
+                class="btn small"
+                [disabled]="busy()"
+                [attr.aria-label]="'Undo linking ' + label(activity)"
+                (click)="undo(activity)"
+              >
+                Undo
+              </button>
+            }
+          }
+        }
+      </div>
+
+      @if (activity.status === 'new' && activity.sameDay.length > 0) {
+        <div class="same-day">
+          <span class="muted">You logged a workout that day. Is it the same one?</span>
+          @for (workout of activity.sameDay; track workout.id) {
+            <button
+              type="button"
+              class="btn small"
+              [disabled]="busy()"
+              [attr.aria-label]="label(activity) + ' is the same as ' + workout.name"
+              (click)="link(activity, workout.id)"
+            >
+              Yes, it's “{{ workout.name }}”
+            </button>
+          }
+        </div>
+      }
+      @if (saveError()?.id === activity.id) {
+        <div class="alert" role="alert">{{ saveError()?.message }}</div>
+      }
+    </li>
+  }
+</ul>
+
+@if (loadError(); as message) {
+  <div class="alert load-error" role="alert">
+    {{ message }}
+    <button type="button" class="btn small" (click)="settings() ? load() : start()">Try again</button>
+  </div>
+} @else if (loading()) {
+  <p class="muted">Asking Garmin…</p>
+} @else if (settings()?.enabled === false) {
+  <p class="muted">Garmin isn't set up for this FitTrack.</p>
+} @else if (!settings()?.connected) {
+  <!-- the form above says what to do -->
+} @else if (empty()) {
+  <p class="muted">Garmin has no activities for you yet.</p>
+} @else if (hasMore()) {
+  <button type="button" class="btn small" (click)="load()">Show older</button>
+}

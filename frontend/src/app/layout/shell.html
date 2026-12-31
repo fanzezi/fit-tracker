@@ -149,6 +149,10 @@
   <app-mood-prompt />
 }
 
+@if (showGarmin()) {
+  <app-garmin-toast [news]="garminNews()!" (closed)="garminNews.set(null)" />
+}
+
 @if (showAchievements()) {
   <app-achievement-toast [achievements]="newAchievements()" (closed)="achievementsSeen()" />
 }

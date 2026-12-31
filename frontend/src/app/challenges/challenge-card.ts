@@ -3,6 +3,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AchievementService } from '../achievements/achievement.service';
+import { reloadAfterImport } from '../garmin/garmin-sync.service';
 import { localDate } from '../mood/mood.models';
 import { problemMessage } from '../profile/measurements/measurement.models';
 import { ConfirmService } from '../shared/confirm/confirm.service';
@@ -40,6 +41,7 @@ export class ChallengeCard {
   readonly showPast = input(false);
 
   protected readonly state = httpResource<ChallengesState>(() => `/api/challenges?today=${localDate()}`);
+  private readonly fresh = reloadAfterImport(this.state);
 
   /** Picking (again): true while the picker shows over a chosen challenge. */
   protected readonly changing = signal(false);

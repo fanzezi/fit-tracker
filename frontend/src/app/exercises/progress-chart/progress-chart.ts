@@ -1,7 +1,7 @@
 import { Icon } from '../../shared/icon';
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal } from '@angular/core';
 import { RecordKind, formatRecord, minutesAndSeconds, recordValueIn } from '../../records/record.models';
-import { formatNumber, formatShortDate } from '../../shared/format';
+import { formatClock, formatNumber, formatShortDate } from '../../shared/format';
 
 export interface ChartPoint {
   date: string;
@@ -160,7 +160,8 @@ export class ProgressChart {
   });
 
   private tickLabel(v: number): string {
-    // Pace ticks as m:ss; the others as plain numbers (the unit is in the chosen metric's name).
+    // Times as m:ss; the others as plain numbers (the unit is in the chosen metric's name).
+    if (this.kind() === 'LongestDuration') return formatClock(v);
     return this.kind() === 'FastestPace' ? minutesAndSeconds(v) : formatNumber(v);
   }
 }

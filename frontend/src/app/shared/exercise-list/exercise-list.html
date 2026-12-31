@@ -104,6 +104,7 @@
               type="text"
               [attr.inputmode]="f === 'sets' || f === 'reps' ? 'numeric' : 'decimal'"
               appDecimal
+              [clock]="f === 'durationMinutes'"
               [id]="'item-' + i + '-' + f"
               [formControlName]="f"
             />

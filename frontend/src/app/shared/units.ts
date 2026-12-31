@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { formatNumber } from './format';
+import { formatNumber, formatPrecise } from './format';
 
 export type WeightUnit = 'Kg' | 'Lb';
 /** Km also means body measurements in cm; Mi means inches. */
@@ -41,8 +41,8 @@ export const paceIn = (minPerKm: number): number => (units().distance === 'Mi' ?
 
 /** "62.5 kg" / "137.8 lb". */
 export const formatWeight = (kg: number): string => `${formatNumber(weightIn(kg))} ${weightUnit()}`;
-/** "5.2 km" / "3.2 mi". */
-export const formatDistance = (km: number): string => `${formatNumber(distanceIn(km))} ${distanceUnit()}`;
+/** "5.25 km" / "3.26 mi". */
+export const formatDistance = (km: number): string => `${formatPrecise(distanceIn(km))} ${distanceUnit()}`;
 
 /** Rounds to what a form shows: one decimal for weight, two for distance. */
 export function roundTo(value: number, decimals: number): number {

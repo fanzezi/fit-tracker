@@ -6,6 +6,8 @@ import { AchievementToast } from '../achievements/achievement-toast';
 import { AchievementService } from '../achievements/achievement.service';
 import { AuthService } from '../core/auth.service';
 import { ThemeService } from '../core/theme.service';
+import { GarminSync } from '../garmin/garmin-sync.service';
+import { GarminToast } from '../garmin/garmin-toast';
 import { MoodPrompt } from '../mood/mood-prompt/mood-prompt';
 import { Avatar } from '../shared/avatar';
 import { Icon, IconName } from '../shared/icon';
@@ -22,7 +24,7 @@ import { MoodService } from '../mood/mood.service';
 /** Layout for signed-in pages: top bar with navigation, the page itself, and the daily mood prompt. */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MoodPrompt, Avatar, Icon, MoodFace, Tour, AchievementToast, WorkoutDone, ConfirmDialog],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MoodPrompt, Avatar, Icon, MoodFace, Tour, AchievementToast, GarminToast, WorkoutDone, ConfirmDialog],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })
@@ -32,6 +34,7 @@ export class Shell {
   private readonly mood = inject(MoodService);
   private readonly router = inject(Router);
   private readonly achievements = inject(AchievementService);
+  private readonly garmin = inject(GarminSync);
 
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -130,6 +133,17 @@ export class Shell {
     () => !this.showTour() && !this.workoutDone() && this.mood.todayEntry() === null && !this.mood.promptDismissed() && !this.url().startsWith('/mood'),
   );
 
+  /** What importing new Garmin runs did. Waits like the achievements do, and the Garmin page shows it itself. */
+  protected readonly garminNews = this.garmin.news;
+  protected readonly showGarmin = computed(
+    () => !!this.garminNews() && !this.showTour() && !this.workoutDone() && !this.showMoodPrompt() && !this.inFocus() && !this.url().startsWith('/garmin'),
+  );
+
+  @HostListener('document:visibilitychange')
+  protected onVisible(): void {
+    if (document.visibilityState === 'visible') this.garmin.resume();
+  }
+
   /**
    * "Achievement unlocked", for what was reached since the last look. Not over the tour or the mood
    * question, and not on the achievements page, which shows the new ones itself.
@@ -141,6 +155,7 @@ export class Shell {
       !this.showTour() &&
       !this.workoutDone() &&
       !this.showMoodPrompt() &&
+      !this.showGarmin() &&
       !this.url().startsWith('/achievements'),
   );
 
@@ -151,6 +166,10 @@ export class Shell {
   constructor() {
     // If this fails the prompt just stays hidden (todayEntry remains undefined).
     this.mood.loadToday().catch(() => undefined);
+    void this.garmin.run();
+    effect(() => {
+      if (this.url().startsWith('/garmin') && this.garminNews()) this.garminNews.set(null);
+    });
 
     // Look for new achievements after each page change (saving a workout, goal or measurement ends in
     // one) and when today's mood is logged.

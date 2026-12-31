@@ -14,6 +14,8 @@ describe('formatRecord', () => {
     ['FastestPace', 5.5, '5:30 /km'],
     ['FastestPace', 5.999, '6:00 /km'],
     ['LongestDuration', 45, '45 min'],
+    ['LongestDuration', 45.25, '45:15 min'],
+    ['LongestDistance', 5.25, '5.25 km'],
   ] as const)('%s %d → %s', (kind, value, text) => expect(formatRecord(kind, value)).toBe(text));
 });
 

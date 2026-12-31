@@ -1,3 +1,5 @@
+import { formatMinutes } from '../shared/format';
+
 /** Mirrors backend/internal/api/programs.go */
 
 export interface ProgramSummary {
@@ -80,7 +82,7 @@ export function toBlocks(items: ProgramItem[]): ItemBlock[] {
 
 /** "4 × 10", "3 sets" (drop set: reps are up to you), "20 min". */
 export function describeItem(item: ProgramItem, inSuperset = false): string {
-  if (item.durationMinutes != null) return `${item.durationMinutes} min`;
+  if (item.durationMinutes != null) return formatMinutes(item.durationMinutes);
   const reps = item.reps != null ? `${item.reps} reps` : '';
   if (inSuperset) return reps;
   if (item.sets != null && item.reps != null) return `${item.sets} × ${item.reps}`;

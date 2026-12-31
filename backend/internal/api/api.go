@@ -29,17 +29,20 @@ type Config struct {
 	Passkeys PasskeySettings
 
 	InviteCode string // what new people need to sign up; without it only development takes new accounts
+
+	Garmin GarminSettings
 }
 
 type API struct {
 	store    *store.Store
 	config   Config
 	passkeys *webauthn.WebAuthn // nil when not set up
+	garmin   garminClients
 }
 
 // New builds the API's handler.
 func New(db *store.Store, config Config) (http.Handler, error) {
-	a := &API{store: db, config: config}
+	a := &API{store: db, config: config, garmin: garminClients{byUser: map[uuid.UUID]garminClient{}}}
 	if config.Passkeys.Configured() {
 		var err error
 		if a.passkeys, err = newPasskeys(config.Passkeys); err != nil {
@@ -126,6 +129,17 @@ func New(db *store.Store, config Config) (http.Handler, error) {
 
 	signedIn("GET /api/achievements", a.achievements)
 	signedIn("POST /api/achievements/seen", a.achievementsSeen)
+
+	signedIn("GET /api/garmin", a.garminStatus)
+	signedIn("PUT /api/garmin/key", a.connectGarmin)
+	signedIn("DELETE /api/garmin/key", a.disconnectGarmin)
+	signedIn("PUT /api/garmin/sync", a.forGarmin(a.setGarminSync))
+	signedIn("POST /api/garmin/sync", a.syncGarmin)
+	signedIn("GET /api/garmin/activities", a.forGarmin(a.garminActivities))
+	signedIn("POST /api/garmin/activities/{id}/import", a.forGarmin(a.importGarmin))
+	signedIn("POST /api/garmin/activities/{id}/link", a.linkGarmin)
+	signedIn("PUT /api/garmin/activities/{id}/skip", a.skipGarmin)
+	signedIn("DELETE /api/garmin/activities/{id}", a.forgetGarmin)
 
 	signedIn("GET /api/measurements", a.listMeasurements)
 	signedIn("POST /api/measurements", a.addMeasurements)

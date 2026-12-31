@@ -7,7 +7,7 @@ import { YearMonth, monthGrid, monthOf, shiftMonth } from '../dashboard/calendar
 import { ExerciseProgressCard } from '../dashboard/exercise-progress/exercise-progress';
 import { MoodEntry, localDate, moodFor } from '../mood/mood.models';
 import { ROUTINE_TYPES } from '../routines/routine.models';
-import { formatCompact, formatNumber } from '../shared/format';
+import { formatCompact, formatMinutes } from '../shared/format';
 import { distanceIn, distanceUnit, formatDistance, formatWeight, weightIn, weightUnit } from '../shared/units';
 import { Stats, TYPE_COLORS, WorkoutSummary } from '../workouts/workout.models';
 
@@ -151,7 +151,7 @@ export class StatsPage {
     const parts = [w.exerciseCount === 1 ? '1 exercise' : `${w.exerciseCount} exercises`];
     if (w.volumeKg > 0) parts.push(`${formatWeight(w.volumeKg)} lifted`);
     if (w.distanceKm > 0) parts.push(formatDistance(w.distanceKm));
-    if (w.durationMinutes > 0) parts.push(`${formatNumber(w.durationMinutes)} min`);
+    if (w.durationMinutes > 0) parts.push(formatMinutes(w.durationMinutes));
     return parts.join(' · ');
   }
 }

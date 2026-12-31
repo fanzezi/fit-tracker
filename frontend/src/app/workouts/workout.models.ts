@@ -1,3 +1,4 @@
+import { formatMinutes } from '../shared/format';
 import { formatWeight } from '../shared/units';
 import { NewRecord } from '../records/record.models';
 import { RoutineType, Target } from '../routines/routine.models';
@@ -145,7 +146,7 @@ export interface OngoingWorkout {
 
 /** "8 × 60 kg", "12 reps", "20 min". */
 export function describeSet(s: SetLog): string {
-  if (s.durationMinutes != null && s.reps == null) return `${s.durationMinutes} min`;
+  if (s.durationMinutes != null && s.reps == null) return formatMinutes(s.durationMinutes);
   const reps = s.reps ?? 0;
   return s.weightKg != null ? `${reps} × ${formatWeight(s.weightKg)}` : `${reps} reps`;
 }

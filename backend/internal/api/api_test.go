@@ -312,7 +312,7 @@ func TestEverythingNeedsASignedInUser(t *testing.T) {
 	b := newBrowser(t)
 	for _, path := range []string{
 		"auth/me", "account/passkeys", "routines", "workouts", "workouts/live", "stats", "records", "exercises", "programs",
-		"mood", "goals", "challenges", "achievements", "measurements", "profile/stats", "profile/photo", "profile/export",
+		"mood", "goals", "challenges", "achievements", "measurements", "garmin", "garmin/activities", "profile/stats", "profile/photo", "profile/export",
 	} {
 		b.do("GET", "/api/"+path, nil).is(http.StatusUnauthorized)
 	}

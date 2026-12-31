@@ -28,6 +28,7 @@ describe('WorkoutStartPage', () => {
     days?: ProgramDay[];
     routines?: RoutineSummary[];
     fail?: boolean;
+    garmin?: boolean;
   }) {
     startAndOpen.mockReset().mockResolvedValue(undefined);
     TestBed.configureTestingModule({
@@ -51,6 +52,7 @@ describe('WorkoutStartPage', () => {
     answer('/api/workouts/live', data.ongoing ?? null);
     answer('/api/programs/active', data.program ?? null);
     answer('/api/routines', data.routines ?? []);
+    answer('/api/garmin', { enabled: data.garmin ?? false });
     if (data.program?.nextDay && !data.fail) {
       // The days are asked for once the program is known.
       await new Promise((resolve) => setTimeout(resolve));
@@ -148,6 +150,15 @@ describe('WorkoutStartPage', () => {
     await render({ program: { ...program, completedDays: 48, nextDay: null } });
     expect(el().textContent).toContain('Program complete');
     expect(button('Start workout')).toBeUndefined();
+  });
+
+  it('offers the Garmin import only where it is set up', async () => {
+    await render({ garmin: true });
+    expect(link('Import from Garmin')?.getAttribute('href')).toBe('/garmin');
+
+    TestBed.resetTestingModule();
+    await render({});
+    expect(link('Import from Garmin')).toBeUndefined();
   });
 
   it('can still log a past workout when nothing loads', async () => {

@@ -8,19 +8,20 @@ import { CHALLENGE_METRICS, challengeProgressText, monthName } from '../../chall
 import { GOAL_METRICS, goalAmount, goalTitle } from '../../goals/goal.models';
 import { addDays, localDate } from '../../mood/mood.models';
 import { describeRecord } from '../../records/record.models';
-import { formatNumber } from '../../shared/format';
-import { distanceIn, distanceUnit } from '../../shared/units';
+import { formatMinutes, formatNumber } from '../../shared/format';
+import { formatDistance } from '../../shared/units';
 import { ChallengeImpact, GoalImpact, WorkoutDoneService, WorkoutImpact } from './workout-done.service';
 
 /** How long "Good job!" has the screen to itself before the progress comes in. */
 const CHEER_MS = 1300;
 const CONFETTI = 22;
 
-/** What a workout added to a goal: "1 day", "2 workouts", "5.2 km", "45 min". */
+/** What a workout added to a goal: "1 day", "2 workouts", "5.25 km", "45 min". */
 function goalGain(g: GoalImpact): string {
   const added = g.after - g.before;
-  if (g.metric === 'DistanceKm') return `${formatNumber(distanceIn(added))} ${distanceUnit()}`;
-  const unit = { Days: added === 1 ? 'day' : 'days', Workouts: added === 1 ? 'workout' : 'workouts', Minutes: 'min' }[g.metric];
+  if (g.metric === 'DistanceKm') return formatDistance(added);
+  if (g.metric === 'Minutes') return formatMinutes(added);
+  const unit = { Days: added === 1 ? 'day' : 'days', Workouts: added === 1 ? 'workout' : 'workouts' }[g.metric];
   return `${formatNumber(added)} ${unit}`;
 }
 
